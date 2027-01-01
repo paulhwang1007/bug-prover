@@ -39,7 +39,7 @@ def run_tests(code_dir, test_path, timeout=60, image=IMAGE):
     target = f"/sandbox-tests/{test_path.name}"
     name = f"bugprover-{uuid.uuid4().hex}"
     command = [
-        "docker", "run", "--rm", f"--name={name}", *LIMITS,
+        "docker", "run", f"--name={name}", *LIMITS,
         f"--mount=type=bind,src={code_dir},dst=/code,readonly",
         f"--mount=type=bind,src={test_path},dst={target},readonly",
         "--env=PYTHONPATH=/code", "--workdir=/code",
@@ -50,14 +50,20 @@ def run_tests(code_dir, test_path, timeout=60, image=IMAGE):
             command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, errors="replace", timeout=timeout,
         )
+        # Docker can exit with 1 when it can't connect, which looks like a failed test.
+        # So ask for the container's own exit code. No container means no test ran.
+        container = subprocess.run(
+            ["docker", "inspect", "--format={{.State.ExitCode}}", name],
+            capture_output=True, text=True,
+        )
     except subprocess.TimeoutExpired:
         return TestRun("TIMEOUT", f"Stopped after {timeout} seconds.")
     finally:
-        # Stopping the docker command does not stop its container.
+        # Always delete the container. Stopping the docker command does not stop it.
         subprocess.run(["docker", "rm", "--force", name], capture_output=True)
 
-    if result.returncode == DOCKER_ERROR:
-        raise RuntimeError(f"Docker could not start the sandbox: {result.stdout.strip()}")
+    if result.returncode == DOCKER_ERROR or container.stdout.strip() != str(result.returncode):
+        raise RuntimeError(f"Docker could not start or finish the sandbox: {result.stdout.strip()}")
     return TestRun(
         STATUS_BY_EXIT_CODE.get(result.returncode, "BROKEN"),
         shorten(result.stdout),

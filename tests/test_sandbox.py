@@ -36,10 +36,14 @@ def test_result_types(run, snippet, status):
     assert run(snippet).status == status
 
 
-def test_timeout_also_removes_the_container(run, monkeypatch):
+@pytest.mark.parametrize(
+    "snippet, status",
+    [("def test(): pass", "PASSED"), ("import time\ndef test(): time.sleep(60)", "TIMEOUT")],
+)
+def test_container_is_always_removed(run, monkeypatch, snippet, status):
     container_id = uuid.uuid4()
     monkeypatch.setattr("bugprover.sandbox.uuid.uuid4", lambda: container_id)
-    assert run("import time\ndef test(): time.sleep(60)", timeout=3).status == "TIMEOUT"
+    assert run(snippet, timeout=3).status == status
     names = subprocess.run(
         ["docker", "ps", "--all", "--format={{.Names}}", f"--filter=name={container_id.hex}"],
         capture_output=True, text=True, check=True,
@@ -87,5 +91,5 @@ def test_long_output_keeps_the_summary(run):
 
 def test_docker_failure_is_not_a_test_result(run, monkeypatch):
     monkeypatch.setenv("DOCKER_HOST", "unix:///does-not-exist.sock")
-    with pytest.raises(RuntimeError, match="Docker could not start"):
+    with pytest.raises(RuntimeError, match="Docker could not"):
         run("def test(): assert False")

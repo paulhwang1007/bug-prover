@@ -131,8 +131,8 @@ Each provider has a small **adapter** that converts to and from this format. We 
 
 | Tool | Input | Returns |
 |---|---|---|
-| `list_files` | Folder | File paths |
-| `search_code` | Text or pattern | Matching lines with file and line number |
+| `list_files` | Folder, or nothing for the whole repo | File paths |
+| `search_code` | Text | Matching lines with file and line number |
 | `read_file` | File, optional line range | Numbered lines |
 | `write_test` | Test code | Test ID, saved outside the repo copy |
 | `run_tests` | Test ID | Result type and shortened output |
@@ -143,6 +143,8 @@ Each provider has a small **adapter** that converts to and from this format. We 
 - Reject any path outside the repo copy, including through symbolic links.
 - Limit the size of every output, and say clearly when something was cut off.
 - Write errors that say what to do next, such as "File not found. Use `list_files` to see available paths."
+- `search_code` matches plain text, ignoring case. It doesn't accept patterns, because a badly written one can freeze our program.
+- A mistake by the model raises `ToolError`, which the loop sends back to it. Any other error is a problem in our system and stops the run.
 
 The verifier gets only `list_files`, `search_code`, and `read_file`, plus its own tool for submitting a decision.
 
@@ -164,9 +166,8 @@ Network access is allowed while **building** the image, to install dependencies.
 | `--memory`, `--cpus`, `--pids-limit` | Stops runaway code from using up the machine |
 | `--user` with a non-root user | Limits what code can do inside the container |
 | `--cap-drop ALL`, `--security-opt no-new-privileges` | Removes special system permissions |
-| `--rm` | Deletes the container when it finishes |
 
-Our code also enforces the time limit and stops the container if it runs over. We pass in no environment secrets and never mount the home folder or the Docker socket.
+Our code also enforces the time limit, and deletes the container after every run, including one that runs over. We pass in no environment secrets and never mount the home folder or the Docker socket.
 
 Docker lowers the risk but is not perfect isolation, which is another reason to use only code we have reviewed.
 
@@ -181,7 +182,7 @@ Docker lowers the risk but is not perfect isolation, which is another reason to 
 | Stopped by us | `TIMEOUT` |
 | Anything else, such as running out of memory | `BROKEN`, with the exit code logged |
 
-If Docker itself can't start, that is an error in our system, not a test result, so the run stops.
+If Docker itself can't start, that is an error in our system, not a test result, so the run stops. Docker can exit with code 1 when it can't connect, the same code as a failed test. So we read the exit code from the container itself, and treat a missing container as a system error.
 
 Only `FAILED` can support `PROVEN_BUG`. We run a submitted test twice and reject it if the results differ.
 

@@ -9,6 +9,7 @@
 - **Claude** writes the code and works through each milestone without stopping.
 - After each milestone, Claude pauses with a short summary: what was built, why it matters, and how it fits into the agent.
 - **You** commit and push to GitHub at each pause.
+- Each milestone gets a new session, which picks up from `CLAUDE.md` and this file.
 - Claude asks first before installing or downloading anything, spending money, or switching models.
 
 Tasks are done by Claude unless marked **You**.
@@ -43,10 +44,10 @@ Tasks are done by Claude unless marked **You**.
 *Why: a model can only produce text. Tools let it act.*
 *Covers: FR-2, FR-3, NFR-1*
 
-- [ ] 3.1 Write `list_files`, `read_file`, and `search_code`.
-- [ ] 3.2 Write `write_test`, and connect `run_tests` to the sandbox.
-- [ ] 3.3 Write the description the model sees for each tool.
-- [ ] 3.4 Test bad inputs and attempts to read outside the repo.
+- [x] 3.1 Write `list_files`, `read_file`, and `search_code`.
+- [x] 3.2 Write `write_test`, and connect `run_tests` to the sandbox.
+- [x] 3.3 Write the description the model sees for each tool.
+- [x] 3.4 Test bad inputs and attempts to read outside the repo.
 
 **Done when:** every tool works from plain Python, with no model involved.
 
