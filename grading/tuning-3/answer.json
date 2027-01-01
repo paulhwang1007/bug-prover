@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "tuning",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The caller in ledger.py says a tax ending in exactly half a cent goes to the nearest even cent. 2.5 cents is halfway, so 2 cents is correct.",
+  "evidence": {
+    "file": "ledger.py",
+    "start_line": 9,
+    "end_line": 10,
+    "quote": "A tax that ends in exactly half a cent goes to\n    the nearest even cent"
+  }
+}

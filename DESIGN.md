@@ -123,7 +123,7 @@ Each provider has a small **adapter** that converts to and from this format. We 
 
 | Setting | Value | Why |
 |---|---|---|
-| Context length | 16,384 tokens | The longest run so far used about 9,000. Ollama's default of 4,096 is too small. |
+| Context length | 16,384 tokens | The longest run so far used about 13,000. Ollama's default of 4,096 is too small. |
 | Longest reply | 4,096 tokens | Kept free in the context before every request |
 | Temperature | 0.6 | Some variety between repeated runs |
 | Thinking | Off | At 6 to 10 tokens a second, it would make runs much slower |
@@ -138,7 +138,30 @@ We compared three models with Docker running, using the same prompt and settings
 
 Before the harder runs, we decided to keep the 9b only if it got at least 2 more right. It met that exactly. The 4b raised one false alarm and once reached the call limit. The harder cases were 2 real bugs and 2 invalid reports, written only for this comparison and not kept in the repo. This is a small sample for choosing a model, not a project result.
 
-**Early sign:** the 9b raised no false alarms in any of these runs, so the early warning above may apply.
+### Tuning results for variant A
+
+We ran all six tuning cases three times each, then revised the reports once and ran them all again. The model, settings, and prompt (version `0b65b9fee244`) were the same both times.
+
+| | First reports | Revised reports |
+|---|---|---|
+| Real bugs caught | 3 of 3 cases, 9 of 9 runs | 3 of 3 cases, 9 of 9 runs |
+| False alarms | 0 of 3 cases, 0 of 9 runs | 0 of 3 cases, **1 of 9 runs** |
+| Wrong proofs, missed bugs, no answers | 0 | 0 |
+| Failed runs and badly formed tool calls | 0 | 0 |
+| Submitted tests with errors such as `NameError` | 0 | 0 |
+| Average time per run | 3.9 min | 4.5 min* |
+
+\* The Mac ran low on power and slept for 8 hours during the last run, which finished after it woke. That run's recorded time of 14.3 minutes may be too high. The next longest was 11.7.
+
+A case counts only if the same thing happened in at least 2 of its 3 runs (section 9).
+
+**Model check:** passed, so we stay on step 1. No round of fixes was needed.
+
+**Early warning:** it applied after the first round, so we used the one allowed revision. Each report now quotes a true line from the repo and suggests a cause. In the invalid reports, the quote leaves out the line that settles the question. We revised the real reports the same way so the two groups still look alike. No repo code changed. The first versions are kept as `grading/<case-id>/first_report.md`.
+
+**The one false alarm** was on `tuning-2`. The model read the README line that settles the question, decided it was "poorly worded or ambiguous", and submitted `PROVEN_BUG`. Its explanation never mentioned that line.
+
+**What this means:** variant A can raise false alarms, but rarely. Counted by case, it still has none, so variant B may have little to improve. We won't revise these reports again.
 
 ### Working within a small model's limits
 
@@ -291,6 +314,7 @@ cases/<case-id>/
 grading/<case-id>/
   answer.json      expected verdict, reason, and source
   reference_test.py  our own test, used to check the case is set up correctly
+  first_report.md  the report before its one revision, for tuning cases only
   fixed/           fixed code, for real bugs only
 ```
 

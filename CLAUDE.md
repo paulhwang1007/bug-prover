@@ -56,6 +56,12 @@ Check one bug report. Docker must be running, and the log is saved in `runs/`:
 python3 -m bugprover.cli cases/practice-1/report.md cases/practice-1/repo
 ```
 
+Run the tuning cases three times each and grade them, in about 75 minutes. Use a new file name for each evaluation. If one stops partway, the same command continues it:
+
+```bash
+python3 -m bugprover.evaluate runs/tuning.json
+```
+
 Run all checks. Docker must be running:
 
 ```bash

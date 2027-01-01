@@ -19,7 +19,7 @@ def save(run, *, case, variant, settings, limits, instructions, case_version, se
         "variant": variant,
         "model": settings,
         "limits": limits,
-        "prompt_version": fingerprint(instructions, json.dumps(DESCRIPTIONS)),
+        "prompt_version": prompt_version(instructions),
         "finished_at": now.isoformat(timespec="seconds"),
         "verdict": run.verdict,
         "failure": run.failure,
@@ -37,6 +37,10 @@ def save(run, *, case, variant, settings, limits, instructions, case_version, se
     path = folder / f"{now:%Y%m%d-%H%M%S}-{uuid4().hex[:6]}.json"
     path.write_text(json.dumps(record, indent=2))
     return path
+
+
+def prompt_version(instructions):
+    return fingerprint(instructions, json.dumps(DESCRIPTIONS))
 
 
 def fingerprint(*parts):

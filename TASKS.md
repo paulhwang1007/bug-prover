@@ -78,11 +78,11 @@ Tasks are done by Claude unless marked **You**.
 - *A test with a missing import also counts as `FAILED`. Each log's `error_types` shows this, such as `NameError`. Count them in 5.3.*
 - *`run_case` in `cli.py` runs one case and returns the result and its log path. The log includes the submitted test's code, which the grader needs.*
 
-- [ ] 5.1 Prepare four more tuning cases, for 3 real and 3 invalid in total.
-- [ ] 5.2 Write the grader and results table, including failed and repeated runs, and check them by hand on the tuning cases.
-- [ ] 5.3 Run variant A on the tuning set and group its failures by cause.
-- [ ] 5.4 Do the model check in DESIGN section 3. Allow one round of fixes, then ask **you** before moving up a step.
-- [ ] 5.5 Count A's false alarms, and follow the early warning in DESIGN section 3 if there are none.
+- [x] 5.1 Prepare four more tuning cases, for 3 real and 3 invalid in total.
+- [x] 5.2 Write the grader and results table, including failed and repeated runs, and check them by hand on the tuning cases.
+- [x] 5.3 Run variant A on the tuning set and group its failures by cause.
+- [x] 5.4 Do the model check in DESIGN section 3. Allow one round of fixes, then ask **you** before moving up a step.
+- [x] 5.5 Count A's false alarms, and follow the early warning in DESIGN section 3 if there are none.
 
 **Done when:** the chosen model passes the model check, and we know whether A raises false alarms.
 
@@ -90,6 +90,14 @@ Tasks are done by Claude unless marked **You**.
 
 *Why: this is our main idea. A claim needs proof, and someone independent should check it.*
 *Covers: FR-6, FR-7, FR-9, FR-10*
+
+*From Milestone 5:*
+- *`qwen3.5:9b` passed the model check. Variant A caught every real tuning bug, and raised 1 false alarm in 18 runs on invalid reports. DESIGN section 3 has the results.*
+- *That false alarm was `tuning-2`. The model saw the line that settles it and left it out of its explanation, so the verifier has to look for sources that point the other way.*
+- *Don't revise the tuning reports again. The one allowed revision is used.*
+- *`evaluate.py` runs only variant A so far. It needs a way to choose the variant, and the verdict from before the verifier.*
+- *A request is refused above about 12,300 tokens, and one run ended at about 13,000. Evidence will make runs longer, so watch for `CONTEXT_FULL`.*
+- *Three runs of all six cases took 70 to 81 minutes.*
 
 - [ ] 6.1 Write the code that checks quotes.
 - [ ] 6.2 Write the evidence rules and the verifier's instructions.

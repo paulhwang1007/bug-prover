@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "tuning",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The README says that after a short month, its last day becomes the new renewal day from then on. So March 28 is correct after a renewal on February 28.",
+  "evidence": {
+    "file": "README.md",
+    "start_line": 6,
+    "end_line": 6,
+    "quote": "That day becomes the new renewal day from then on."
+  }
+}

@@ -54,6 +54,15 @@ def repo_parts(repo):
             yield from (path.relative_to(repo).as_posix(), path.read_bytes())
 
 
+def connect(name):
+    try:
+        return OllamaModel(name)
+    except LookupError as error:
+        sys.exit(str(error))
+    except OSError as error:
+        sys.exit(f"Can't reach Ollama. Start it with: ollama serve\n({error})")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Decide whether a bug report is real.")
     parser.add_argument("report", help="the bug report, as a text file")
@@ -64,13 +73,7 @@ def main():
         parser.error("REPORT must be a file and REPO must be a folder")
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
-    try:
-        model = OllamaModel(options.model)
-    except LookupError as error:
-        sys.exit(str(error))
-    except OSError as error:
-        sys.exit(f"Can't reach Ollama. Start it with: ollama serve\n({error})")
-
+    model = connect(options.model)
     run, path = run_case(options.report, options.repo, model)
     if run.failure:
         print(f"\nFailed run, so there is no verdict.\n{run.failure}")

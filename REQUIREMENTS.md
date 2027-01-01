@@ -97,7 +97,7 @@ This is a focused experiment, not a claim to be first. Other tools already run c
 
 \* Starting guesses, made before choosing a local model. We may revise them after the tuning set, but not after seeing held-out results.
 
-If variant A catches very few bugs, the comparison can't tell us much, because B has nothing to lose. If A raises no false alarms, B has nothing to improve. Milestone 5 checks for both early.
+If variant A catches very few bugs, the comparison can't tell us much, because B has nothing to lose. If A raises no false alarms, B has nothing to improve. Milestone 5 checked for both early: A caught all 3 real tuning bugs, but raised only 1 false alarm in 18 runs on invalid reports. DESIGN section 3 has the details.
 
 DESIGN section 9 explains how repeated and failed runs are counted.
 
@@ -128,3 +128,4 @@ With 20 cases, results are early evidence, not proof. We report raw counts and a
 | ID | Question | Decide by |
 |---|---|---|
 | Q-3 | Which repos supply the other cases? | Milestone 7 |
+| Q-4 | False alarms are rare and may not repeat in 2 of 3 runs. Should SC-2 count runs instead of cases? | Task 7.2, before any held-out results |

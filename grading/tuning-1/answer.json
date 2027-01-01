@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "tuning",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The README says a booking does not include its end hour, but the overlap check uses <= instead of <, so a booking that starts when another ends is refused.",
+  "evidence": {
+    "file": "README.md",
+    "start_line": 6,
+    "end_line": 6,
+    "quote": "A booking from 9 to 10 leaves the room free at 10."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "tuning",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The docstring says a team's rank is one more than the number of teams that scored higher. Two teams scored higher than Bears, so the rank should be 3, but the code only adds 1 for each new score.",
+  "evidence": {
+    "file": "ranking.py",
+    "start_line": 8,
+    "end_line": 8,
+    "quote": "A team's rank is one more than the number of teams that scored higher."
+  }
+}
