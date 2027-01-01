@@ -30,11 +30,11 @@ Tasks are done by Claude unless marked **You**.
 *Why: the agent runs code we don't fully trust, so it needs a safe place to do it.*
 *Covers: FR-4, NFR-1, NFR-2*
 
-- [ ] 2.1 Write one shared Dockerfile with Python and pytest.
-- [ ] 2.2 Write `sandbox.py` with the limits in DESIGN section 5. It takes a code folder and a test file.
-- [ ] 2.3 Test pass, fail, broken test, no tests found, and timeout.
-- [ ] 2.4 Confirm that a test can't reach the network or change the repo.
-- [ ] 2.5 Move the case checks in `tests/test_cases.py` into the sandbox, and confirm the right copy of the code is loaded.
+- [x] 2.1 Write one shared Dockerfile with Python and pytest.
+- [x] 2.2 Write `sandbox.py` with the limits in DESIGN section 5. It takes a code folder and a test file.
+- [x] 2.3 Test pass, fail, broken test, no tests found, and timeout.
+- [x] 2.4 Confirm that a test can't reach the network or change the repo.
+- [x] 2.5 Move the case checks in `tests/test_cases.py` into the sandbox, and confirm the right copy of the code is loaded.
 
 **Done when:** all five result types are reported correctly, and the safety checks pass.
 

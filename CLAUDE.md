@@ -37,7 +37,13 @@ If a decision changes, update these files in the same turn. Check off tasks only
 
 ## Commands
 
-Check that all cases are set up correctly:
+Build the sandbox image once, and again after changing the `Dockerfile`:
+
+```bash
+docker build -t bugprover-sandbox - < Dockerfile
+```
+
+Run all checks. Docker must be running:
 
 ```bash
 python3 -m pytest tests

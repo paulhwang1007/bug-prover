@@ -1,23 +1,14 @@
 """Check that every case is set up correctly before an agent sees it."""
 
 import json
-import os
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
+from bugprover.sandbox import run_tests
+
 ROOT = Path(__file__).resolve().parent.parent
 CASE_IDS = sorted(path.parent.name for path in ROOT.glob("grading/*/answer.json"))
-
-
-def run_pytest(repo, target):
-    """Run tests against one copy of the code. 0 means passed, 1 means failed."""
-    env = {**os.environ, "PYTHONPATH": str(repo), "PYTHONDONTWRITEBYTECODE": "1"}
-    command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(target)]
-    result = subprocess.run(command, cwd=repo, env=env, capture_output=True, timeout=60)
-    return result.returncode
 
 
 def load_answer(case_id):
@@ -31,19 +22,19 @@ def test_reference_test_gives_the_right_signal(case_id):
     reference_test = ROOT / "grading" / case_id / "reference_test.py"
 
     # Real or not, every report's test fails on the code the agent sees.
-    assert run_pytest(repo, reference_test) == 1
+    assert run_tests(repo, reference_test).status == "FAILED"
 
     # Only a real bug has a fixed version, and the test must pass there.
     is_real_bug = load_answer(case_id)["expected_verdict"] == "PROVEN_BUG"
     assert fixed.is_dir() == is_real_bug
     if is_real_bug:
-        assert run_pytest(fixed, reference_test) == 0
+        assert run_tests(fixed, reference_test).status == "PASSED"
 
 
 @pytest.mark.parametrize("case_id", CASE_IDS)
 def test_repo_passes_its_own_tests(case_id):
     repo = ROOT / "cases" / case_id / "repo"
-    assert run_pytest(repo, repo / "tests") == 0
+    assert run_tests(repo, repo / "tests").status == "PASSED"
 
 
 @pytest.mark.parametrize("case_id", CASE_IDS)

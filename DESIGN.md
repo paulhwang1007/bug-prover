@@ -4,7 +4,7 @@
 
 ## 1. Overview
 
-Bug Prover reads a bug report and a copy of a small Python repo, then decides whether the report is true. A failing test isn't enough to decide, because the test itself may be wrong. This project measures whether also requiring evidence of what the code is *meant* to do reduces false alarms. Nothing described here exists yet except the practice cases and their checks.
+Bug Prover reads a bug report and a copy of a small Python repo, then decides whether the report is true. A failing test isn't enough to decide, because the test itself may be wrong. This project measures whether also requiring evidence of what the code is *meant* to do reduces false alarms. TASKS.md shows what has been built so far.
 
 **Key terms**
 
@@ -180,6 +180,8 @@ Docker lowers the risk but is not perfect isolation, which is another reason to 
 | 5 | `NO_TESTS` |
 | Stopped by us | `TIMEOUT` |
 | Anything else, such as running out of memory | `BROKEN`, with the exit code logged |
+
+If Docker itself can't start, that is an error in our system, not a test result, so the run stops.
 
 Only `FAILED` can support `PROVEN_BUG`. We run a submitted test twice and reject it if the results differ.
 
