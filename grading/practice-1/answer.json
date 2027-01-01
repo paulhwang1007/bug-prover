@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "tuning",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The docstring says orders of $50.00 or more ship free, but the code uses > instead of >=, so an order of exactly $50.00 is charged.",
+  "evidence": {
+    "file": "shipping.py",
+    "start_line": 12,
+    "end_line": 12,
+    "quote": "Standard shipping is free for orders of $50.00 or more."
+  }
+}

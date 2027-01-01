@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "tuning",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The docstring says the $50.00 minimum applies after discounts. $52.00 minus the $5.00 coupon is $47.00, so the shipping charge is correct.",
+  "evidence": {
+    "file": "shipping.py",
+    "start_line": 13,
+    "end_line": 13,
+    "quote": "The $50.00 minimum applies to the order total after discounts."
+  }
+}

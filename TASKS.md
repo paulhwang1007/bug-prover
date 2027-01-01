@@ -1,0 +1,133 @@
+# Tasks
+
+**Related:** [REQUIREMENTS.md](REQUIREMENTS.md) defines what we're building. [DESIGN.md](DESIGN.md) explains how it works.
+
+**Target for v1:** January 7, 2027. This is a goal, not a hard deadline.
+
+## How we work
+
+- **Claude** writes the code and works through each milestone without stopping.
+- After each milestone, Claude pauses with a short summary: what was built, why it matters, and how it fits into the agent.
+- **You** commit and push to GitHub at each pause.
+- Claude asks first before installing or downloading anything, spending money, or switching models.
+
+Tasks are done by Claude unless marked **You**.
+
+## Milestone 1: Practice repo
+
+*Why: see for ourselves that a failing test can be wrong.*
+
+- [x] 1.1 Set up the project folders.
+- [x] 1.2 Write a shipping cost calculator with a clear docstring, plus a buggy version.
+- [x] 1.3 Write one report for the real bug and one that is convincing but wrong.
+- [x] 1.4 Write a test for each report and record the correct answers.
+- [x] 1.5 Run the tests on the buggy and fixed code.
+
+**Done when:** the real-bug test fails on the buggy code and passes on the fixed code. The invalid-report test fails on both.
+
+## Milestone 2: Docker sandbox
+
+*Why: the agent runs code we don't fully trust, so it needs a safe place to do it.*
+*Covers: FR-4, NFR-1, NFR-2*
+
+- [ ] 2.1 Write the Dockerfile.
+- [ ] 2.2 Write `sandbox.py` with the limits in DESIGN section 5.
+- [ ] 2.3 Test pass, fail, broken test, no tests found, and timeout.
+- [ ] 2.4 Confirm that a test can't reach the network or change the repo.
+
+**Done when:** all five result types are reported correctly, and the safety checks pass.
+
+## Milestone 3: Tools
+
+*Why: a model can only produce text. Tools let it act.*
+*Covers: FR-2, FR-3, NFR-1*
+
+- [ ] 3.1 Write `list_files`, `read_file`, and `search_code`.
+- [ ] 3.2 Write `write_test`, and connect `run_tests` to the sandbox.
+- [ ] 3.3 Write the description the model sees for each tool.
+- [ ] 3.4 Test bad inputs and attempts to read outside the repo.
+
+**Done when:** every tool works from plain Python, with no model involved.
+
+## Milestone 4: Agent loop and variant A
+
+*Why: the loop turns a model with tools into an agent.*
+*Covers: FR-1, FR-5, FR-8, FR-11, FR-13, NFR-2, NFR-4, NFR-5, NFR-7, NFR-8*
+
+- [ ] 4.1 **You:** Approve installing Ollama and downloading two or three small models.
+- [ ] 4.2 Compare the models with Docker running. **You** approve the pick (Q-2).
+- [ ] 4.3 Write the shared `send` function, with adapters for Ollama and the fake model.
+- [ ] 4.4 Write the loop, including limits, stop reasons, and badly formed tool calls.
+- [ ] 4.5 Add `submit_verdict`, and confirm by code that the test failed.
+- [ ] 4.6 Write the instructions, including checking what the code is meant to do.
+- [ ] 4.7 Add logs, token counts, and time per run, saved as JSON.
+- [ ] 4.8 Add loop tests using the fake model.
+- [ ] 4.9 Add the command for running one case, and run both practice cases.
+
+**Done when:** variant A gives a verdict on both practice cases. The verdicts don't need to be right yet.
+
+## Milestone 5: Cases and grading
+
+*Why: without measuring, we'd only be guessing that the agent works.*
+*Covers: FR-10, FR-12, NFR-3, NFR-4, NFR-7*
+
+- [ ] 5.1 Prepare four more tuning cases, for 3 real and 3 invalid in total.
+- [ ] 5.2 Write the grader and results table, and check them by hand on the tuning cases.
+- [ ] 5.3 Run variant A on the tuning set and group its failures by cause.
+- [ ] 5.4 Do the model check in DESIGN section 3. Allow one round of fixes, then ask **you** before moving up a step.
+- [ ] 5.5 Collect 20 held-out cases that follow the case rules in DESIGN section 9 (Q-3).
+- [ ] 5.6 Check that no case reveals its answer through git history, labels, or wording.
+- [ ] 5.7 Have the blind checker answer all 20 cases.
+- [ ] 5.8 **You:** Review each disagreement, plus three random cases.
+
+**Done when:** the chosen model passes the model check, and all 20 answers are settled.
+
+## Milestone 6: Evidence and verifier (variant B)
+
+*Why: this is our main idea. A claim needs proof, and someone independent should check it.*
+*Covers: FR-6, FR-7, FR-9, FR-10*
+
+- [ ] 6.1 Write the code that checks quotes.
+- [ ] 6.2 Write the evidence rules and the verifier's instructions.
+- [ ] 6.3 Connect the verifier, and confirm it can't see the investigator's reasoning.
+- [ ] 6.4 Run variant B on the tuning set. Change one thing at a time and record each result.
+
+**Done when:** variant B completes all six tuning cases.
+
+## Milestone 7: Final comparison
+
+*Why: this answers the project's main question.*
+*Covers: SC-1 to SC-4*
+
+- [ ] 7.1 Estimate the time and any cost, and suggest how many runs per case.
+- [ ] 7.2 **You:** Confirm the targets and the number of runs.
+- [ ] 7.3 Lock the prompts and settings. **You** commit and tag this version.
+- [ ] 7.4 Run A and B on the held-out set.
+- [ ] 7.5 Read the log for every false alarm and missed bug.
+- [ ] 7.6 Write up what the results show and what they don't.
+
+**Done when:** every success measure has a raw count, including any that look bad.
+
+## Milestone 8: Share it
+
+*Covers: NFR-5, NFR-6, SC-5, SC-6*
+
+- [ ] 8.1 Write a README with the problem, a short recording of one run, the results, failures, and limits. Add an MIT license.
+- [ ] 8.2 Make the demo run with one command after setup.
+- [ ] 8.3 Check for secrets, and confirm the licenses of any copied code.
+- [ ] 8.4 **You:** Ask someone else to run the demo from the README.
+- [ ] 8.5 Write a resume bullet using only measured results.
+- [ ] 8.6 **You:** Practice explaining why you built it, how it works overall, and what you found.
+
+**Done when:** someone else has run it, and you can explain it without notes.
+
+## Next: v2
+
+- Find bugs without a report, using the same verifier
+
+## Later ideas
+
+- A dashboard for exploring runs and results
+- Run the same cases on a stronger model, to see how much the model matters compared with the design
+- Add a variant with evidence but no verifier, to see which part helps
+- Suggest and test a fix, then draft a pull request for a person to approve
