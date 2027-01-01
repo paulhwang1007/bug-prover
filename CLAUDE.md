@@ -18,6 +18,7 @@ If a decision changes, update these files in the same turn. Check off tasks only
 - Claude writes the code and works through a whole milestone without stopping.
 - At the end of each milestone, pause and summarize in plain language what was built, why it matters, and how it fits into the agent. Focus on purpose and process. Go into code details only when asked.
 - The user commits and pushes at each pause. Don't commit or push. Suggest a commit message instead.
+- Work directly on `main`. Don't create branches or propose them.
 - Ask before installing or downloading anything, spending money, or switching models.
 - The user is new to building agents and to Docker, and fairly comfortable with Python. Explain new terms briefly.
 
