@@ -86,7 +86,7 @@ The model keeps no memory between requests in this setup, so we send the convers
 - Before each request, compare the token count so far with the model's context length. If it won't fit, stop and record a failed run. Never let old messages disappear silently.
 - A failed run is **not** the same as `CANT_TELL`. One is our system failing; the other is an answer.
 
-**Starting limits:** 30 model calls each for the investigator and verifier, 60 seconds per test run, and a time limit on each model request. We adjust these during tuning, once we know how fast the model is.
+**Starting limits:** 30 model calls each for the investigator and verifier, 60 seconds per test run, and 10 minutes per model request. We adjust these during tuning, once we know how fast the model is.
 
 ### Swappable model
 
@@ -119,6 +119,27 @@ Each provider has a small **adapter** that converts to and from this format. We 
 - Hosted models receive only public or practice code. Free tiers may use what we send to improve their products.
 - Haiku needs a hard spending limit before its first run, $10 at most.
 
+**Chosen local model:** `qwen3.5:9b`, set in `cli.py`. On an M1 Mac, Ollama downloads the version made for Apple chips (7.6 GB).
+
+| Setting | Value | Why |
+|---|---|---|
+| Context length | 16,384 tokens | The longest run so far used about 9,000. Ollama's default of 4,096 is too small. |
+| Longest reply | 4,096 tokens | Kept free in the context before every request |
+| Temperature | 0.6 | Some variety between repeated runs |
+| Thinking | Off | At 6 to 10 tokens a second, it would make runs much slower |
+
+We compared three models with Docker running, using the same prompt and settings:
+
+| Model | Practice cases right (1 run each) | Harder cases right (4 cases, 2 runs each) | Average time, harder cases | Memory |
+|---|---|---|---|---|
+| `qwen3.5:9b` | 2 of 2 | 8 of 8 | 3.2 min | 7.8 GB |
+| `qwen3.5:4b` | 2 of 2 | 6 of 8 | 2.5 min | 4.1 GB |
+| `granite4.2:8b` | 1 of 2, with a false alarm | Not run | | 7.9 GB |
+
+Before the harder runs, we decided to keep the 9b only if it got at least 2 more right. It met that exactly. The 4b raised one false alarm and once reached the call limit. The harder cases were 2 real bugs and 2 invalid reports, written only for this comparison and not kept in the repo. This is a small sample for choosing a model, not a project result.
+
+**Early sign:** the 9b raised no false alarms in any of these runs, so the early warning above may apply.
+
 ### Working within a small model's limits
 
 - Choose a model that supports tool calls and leaves enough memory for Docker.
@@ -136,7 +157,7 @@ Each provider has a small **adapter** that converts to and from this format. We 
 | `read_file` | File, optional line range | Numbered lines |
 | `write_test` | Test code | Test ID, saved outside the repo copy |
 | `run_tests` | Test ID | Result type and shortened output |
-| `submit_verdict` | Verdict, test ID, evidence, explanation | Accepted, or what is missing |
+| `submit_verdict` | Verdict, explanation, test ID, and evidence in variant B | Accepted, or what is missing |
 
 **Rules**
 - Check all inputs before using them.
@@ -145,6 +166,8 @@ Each provider has a small **adapter** that converts to and from this format. We 
 - Write errors that say what to do next, such as "File not found. Use `list_files` to see available paths."
 - `search_code` matches plain text, ignoring case. It doesn't accept patterns, because a badly written one can freeze our program.
 - A mistake by the model raises `ToolError`, which the loop sends back to it. Any other error is a problem in our system and stops the run.
+- A badly formed call, such as an unknown tool or wrong arguments, raises `BadCall`, a kind of `ToolError`. This is how we count them.
+- The first accepted verdict ends the run. Any later calls in the same reply are ignored.
 
 The verifier gets only `list_files`, `search_code`, and `read_file`, plus its own tool for submitting a decision.
 
@@ -271,7 +294,7 @@ grading/<case-id>/
   fixed/           fixed code, for real bugs only
 ```
 
-Each run copies only the report and repo into a separate working folder. The `grading` folder is outside anything the agent can read.
+Each run copies only the repo into a separate working folder, without git history or compiled Python files, which could reveal the fixed code. Links are copied as links, so they can't pull in outside files. The report goes straight into the conversation. The `grading` folder is outside anything the agent can read.
 
 ### Grading
 
@@ -331,6 +354,7 @@ tests/             tests for our own code
 
 - **Tools:** normal use, bad input, and attempts to read outside the repo
 - **Sandbox:** every result type, blocked network, and loading the right copy of the code
+- **Model adapter:** a small local server that imitates Ollama
 - **Loop:** the fake model's scripted responses, so tests are free and repeatable
 - **Grader:** one example for every cell in the grading table
 

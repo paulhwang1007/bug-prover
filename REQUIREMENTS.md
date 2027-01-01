@@ -120,9 +120,11 @@ With 20 cases, results are early evidence, not proof. We report raw counts and a
 - Docker and Python 3.12 are available on the development machine.
 - A small local model can handle enough of the cases to make the comparison useful. This is the riskiest assumption, so we test it early.
 
+**Decided**
+- Q-2: we start with `qwen3.5:9b`, run locally through Ollama. DESIGN section 3 has the comparison.
+
 **Open questions**
 
 | ID | Question | Decide by |
 |---|---|---|
-| Q-2 | Which local model do we start with? | Milestone 4 |
 | Q-3 | Which repos supply the other cases? | Milestone 7 |

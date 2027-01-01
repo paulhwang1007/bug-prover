@@ -7,6 +7,7 @@ from pathlib import Path
 
 IMAGE = "bugprover-sandbox"
 MAX_OUTPUT = 4000
+TEST_TIMEOUT = 60  # Seconds.
 STATUS_BY_EXIT_CODE = {0: "PASSED", 1: "FAILED", 5: "NO_TESTS"}
 DOCKER_ERROR = 125  # Docker itself failed, so the test never ran.
 
@@ -33,7 +34,7 @@ class TestRun:
     exit_code: int | None = None
 
 
-def run_tests(code_dir, test_path, timeout=60, image=IMAGE):
+def run_tests(code_dir, test_path, timeout=TEST_TIMEOUT, image=IMAGE):
     """Run a test file or folder against the code in code_dir."""
     code_dir, test_path = Path(code_dir).resolve(), Path(test_path).resolve()
     target = f"/sandbox-tests/{test_path.name}"

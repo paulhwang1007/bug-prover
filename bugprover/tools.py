@@ -1,5 +1,6 @@
 """The actions a model can take. Every input is checked, because a model wrote it."""
 
+import re
 from pathlib import Path
 
 from bugprover import sandbox
@@ -7,10 +8,15 @@ from bugprover import sandbox
 MAX_OUTPUT = 4000
 MAX_LINE = 300
 PYTHON_TYPES = {"string": str, "integer": int}
+VERDICTS = ["PROVEN_BUG", "NOT_A_BUG", "CANT_TELL"]
 
 
 class ToolError(Exception):
     """A mistake the model can fix. The message tells it what to do next."""
+
+
+class BadCall(ToolError):
+    """The call itself was badly formed: an unknown tool or wrong arguments."""
 
 
 def describe(name, description, required=(), **properties):
@@ -66,6 +72,21 @@ DESCRIPTIONS = [
         required=["test_id"],
         test_id=("string", "The ID that write_test returned."),
     ),
+    describe(
+        "submit_verdict",
+        "Finish by giving your verdict. PROVEN_BUG: the code breaks its intended behavior. "
+        "It needs the ID of a test that fails because of the bug, and we run that test again to check. "
+        "NOT_A_BUG: the current behavior is intended. "
+        "CANT_TELL: the repo does not settle it.",
+        required=["verdict", "explanation"],
+        verdict=("string", "PROVEN_BUG, NOT_A_BUG or CANT_TELL."),
+        explanation=(
+            "string",
+            "Why. For PROVEN_BUG, say what the code is meant to do and why the test fails. "
+            "For CANT_TELL, say what is missing.",
+        ),
+        test_id=("string", "The failing test. Needed only for PROVEN_BUG."),
+    ),
 ]
 
 
@@ -79,13 +100,14 @@ class Tools:
             raise ValueError("tests_dir must be outside the repo copy")
         self.tests_dir.mkdir(parents=True)  # Fails if it exists, so runs never mix.
         self.tests = {}
+        self.verdict = None  # Set once, when a verdict is accepted.
 
     def call(self, name, arguments):
         """Run the tool a model asked for and return text, or raise ToolError."""
         tool = next((tool for tool in DESCRIPTIONS if tool["name"] == name), None)
         if tool is None:
             names = ", ".join(tool["name"] for tool in DESCRIPTIONS)
-            raise ToolError(f"Unknown tool {name!r}. Available tools: {names}.")
+            raise BadCall(f"Unknown tool {name!r}. Available tools: {names}.")
         check_arguments(tool, arguments)
         return getattr(self, name)(**arguments)
 
@@ -146,12 +168,48 @@ class Tools:
         return f"Saved as {test_id}. Use run_tests to run it."
 
     def run_tests(self, test_id):
+        run = sandbox.run_tests(self.repo, self._test(test_id))
+        code = "" if run.exit_code is None else f" (exit code {run.exit_code})"
+        return f"{run.status}{code}\n{run.output}"
+
+    def submit_verdict(self, verdict, explanation, test_id=None):
+        if self.verdict is not None:
+            raise ToolError("A verdict was already accepted.")
+        if verdict not in VERDICTS:
+            raise BadCall(f"Unknown verdict {verdict!r}. Use one of: {', '.join(VERDICTS)}.")
+        if not explanation.strip():
+            raise ToolError("The explanation is empty. Say why you chose this verdict.")
+        accepted = {"verdict": verdict, "explanation": explanation, "test_id": test_id}
+        if verdict == "PROVEN_BUG":
+            accepted |= self._confirm_failure(test_id)
+        self.verdict = accepted
+        return "Accepted."
+
+    def _confirm_failure(self, test_id):
+        """Run the test ourselves, twice. Never take the model's word that it failed."""
+        if not test_id:
+            raise ToolError("PROVEN_BUG needs test_id, the ID of a test that fails because of the bug.")
+        path = self._test(test_id)
+        runs = [sandbox.run_tests(self.repo, path) for _ in range(2)]
+        first, second = (run.status for run in runs)
+        if first != second:
+            raise ToolError(f"{test_id} gave {first}, then {second}. Write a test with the same result every time.")
+        if first != "FAILED":
+            raise ToolError(
+                f"{test_id} gave {first}, but PROVEN_BUG needs a test that gives FAILED. "
+                "Fix the test, or choose another verdict if the code works as intended."
+            )
+        return {
+            "test_code": path.read_text(encoding="utf-8"),
+            "test_runs": [vars(run) for run in runs],
+            "error_types": error_types(runs[0].output),
+        }
+
+    def _test(self, test_id):
         if test_id not in self.tests:
             saved = ", ".join(self.tests) or "none yet"
             raise ToolError(f"Unknown test ID {test_id!r}. Saved tests: {saved}. Use write_test to add one.")
-        run = sandbox.run_tests(self.repo, self.tests[test_id])
-        code = "" if run.exit_code is None else f" (exit code {run.exit_code})"
-        return f"{run.status}{code}\n{run.output}"
+        return self.tests[test_id]
 
     def _find(self, path):
         """Turn a model's path into a real one, refusing anything outside the repo."""
@@ -182,17 +240,24 @@ def check_arguments(tool, arguments):
     """Check a model's arguments against the description it was given."""
     name, schema = tool["name"], tool["parameters"]
     if not isinstance(arguments, dict):
-        raise ToolError(f"The arguments for {name} must be an object with named values.")
+        raise BadCall(f"The arguments for {name} must be an object with named values.")
     missing = [key for key in schema["required"] if key not in arguments]
     if missing:
-        raise ToolError(f"{name} is missing: {', '.join(missing)}.")
+        raise BadCall(f"{name} is missing: {', '.join(missing)}.")
     for key, value in arguments.items():
         if key not in schema["properties"]:
             allowed = ", ".join(schema["properties"])
-            raise ToolError(f"{name} has no argument {key!r}. It accepts: {allowed}.")
+            raise BadCall(f"{name} has no argument {key!r}. It accepts: {allowed}.")
         kind = schema["properties"][key]["type"]
         if type(value) is not PYTHON_TYPES[kind]:  # isinstance would accept True as an integer.
-            raise ToolError(f"{key} must be of type {kind}.")
+            raise BadCall(f"{key} must be of type {kind}.")
+
+
+def error_types(output):
+    """The error behind each failure in pytest's output, to spot typos in tests. Only for the log."""
+    # Look at the first "E" line of each group, since later ones continue its message.
+    found = re.findall(r"(?:\A|\n)(?!E )[^\n]*\nE +(assert\b|[\w.]+(?=:|\n|\Z))", output)
+    return ["AssertionError" if name == "assert" else name for name in found]
 
 
 def read_lines(file):

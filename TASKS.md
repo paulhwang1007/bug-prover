@@ -56,15 +56,15 @@ Tasks are done by Claude unless marked **You**.
 *Why: the loop turns a model with tools into an agent.*
 *Covers: FR-1, FR-5, FR-8, FR-11, FR-13, NFR-2, NFR-4, NFR-5, NFR-7, NFR-8*
 
-- [ ] 4.1 **You:** Approve installing Ollama and downloading two or three small models.
-- [ ] 4.2 Compare the models with Docker running. **You** approve the pick (Q-2).
-- [ ] 4.3 Write the shared `send` function, with adapters for Ollama and the fake model.
-- [ ] 4.4 Write the loop, including limits, stop reasons, and badly formed tool calls.
-- [ ] 4.5 Add `submit_verdict` with variant A's rules, and confirm by code that the test failed.
-- [ ] 4.6 Write the instructions, including checking what the code is meant to do.
-- [ ] 4.7 Add logs, token counts, time per run, and the details NFR-4 requires, saved as JSON.
-- [ ] 4.8 Add loop tests using the fake model.
-- [ ] 4.9 Add the command for running one case, and run both practice cases.
+- [x] 4.1 **You:** Approve installing Ollama and downloading two or three small models.
+- [x] 4.2 Compare the models with Docker running. **You** approve the pick (Q-2).
+- [x] 4.3 Write the shared `send` function, with adapters for Ollama and the fake model.
+- [x] 4.4 Write the loop, including limits, stop reasons, and badly formed tool calls.
+- [x] 4.5 Add `submit_verdict` with variant A's rules, and confirm by code that the test failed.
+- [x] 4.6 Write the instructions, including checking what the code is meant to do.
+- [x] 4.7 Add logs, token counts, time per run, and the details NFR-4 requires, saved as JSON.
+- [x] 4.8 Add loop tests using the fake model.
+- [x] 4.9 Add the command for running one case, and run both practice cases.
 
 **Done when:** variant A gives a verdict on both practice cases. The verdicts don't need to be right yet.
 
@@ -72,6 +72,11 @@ Tasks are done by Claude unless marked **You**.
 
 *Why: without measuring, we'd only be guessing that the agent works.*
 *Covers: FR-10, FR-12, NFR-3, NFR-4, NFR-7*
+
+*From Milestone 4:*
+- *The chosen model raised no false alarms on the practice cases or on four harder trial cases. Make the two new invalid reports convincing, and watch the early warning in DESIGN section 3.*
+- *A test with a missing import also counts as `FAILED`. Each log's `error_types` shows this, such as `NameError`. Count them in 5.3.*
+- *`run_case` in `cli.py` runs one case and returns the result and its log path. The log includes the submitted test's code, which the grader needs.*
 
 - [ ] 5.1 Prepare four more tuning cases, for 3 real and 3 invalid in total.
 - [ ] 5.2 Write the grader and results table, including failed and repeated runs, and check them by hand on the tuning cases.

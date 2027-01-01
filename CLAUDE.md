@@ -44,6 +44,18 @@ Build the sandbox image once, and again after changing the `Dockerfile`:
 docker build -t bugprover-sandbox - < Dockerfile
 ```
 
+Start the local model server, and leave it running in its own terminal. The model is downloaded once with `ollama pull qwen3.5:9b`:
+
+```bash
+ollama serve
+```
+
+Check one bug report. Docker must be running, and the log is saved in `runs/`:
+
+```bash
+python3 -m bugprover.cli cases/practice-1/report.md cases/practice-1/repo
+```
+
 Run all checks. Docker must be running:
 
 ```bash
