@@ -30,6 +30,7 @@ If a decision changes, update these files in the same turn. Check off tasks only
 - **Run case code only in the Docker sandbox** once it exists, with no network and no secrets.
 - **Keep answers hidden.** Nothing the agent sees may reveal them, including folder names, git history, and wording.
 - **Fair comparison:** variants A and B use the same model, settings, and instruction to check intended behavior.
+- **Don't prepare or read the held-out cases in the session that builds variant B.** A fresh session prepares them after B is locked (DESIGN section 9).
 - **Don't tune on the held-out cases,** and don't change them or the targets after seeing results. Report raw counts, including bad ones.
 - **The repo is public.** Never add secrets or personal information.
 

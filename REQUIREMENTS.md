@@ -32,7 +32,7 @@ This is a focused experiment, not a claim to be first. Other tools already run c
 
 **Input:** a small Python repository and one bug report, which may be wrong.
 
-**Output:** one verdict with its support.
+**Output:** one verdict with its support. The table shows the full version, variant B. Variant A needs less, as described in DESIGN section 8.
 
 | Verdict | Meaning | Required support |
 |---|---|---|
@@ -62,8 +62,8 @@ This is a focused experiment, not a claim to be first. Other tools already run c
 
 | ID | Requirement |
 |---|---|
-| NFR-1 | **Safety:** repo code runs only in the sandbox, with no network access and no secrets. |
-| NFR-2 | **Limits:** every run has a maximum number of steps and a time limit per test run. Paid models also have a spending limit. |
+| NFR-1 | **Safety:** repo code runs only in the sandbox, including during grading and case checks, with no network access and no secrets. |
+| NFR-2 | **Limits:** every run has a maximum number of steps, and time limits on each test run and model request. Paid models also have a spending limit. |
 | NFR-3 | **Fairness:** the agent never sees the fixed code, the correct answer, or git history that reveals it. |
 | NFR-4 | **Repeatability:** each result records the model, settings, prompt version, and case version. |
 | NFR-5 | **Explainability:** after each milestone, Claude summarizes what was built and why. The owner can explain the motivation, the overall process, and the results. Line-by-line knowledge is not required. |
@@ -76,11 +76,12 @@ This is a focused experiment, not a claim to be first. Other tools already run c
 | Set | Real bugs | Invalid reports | Use |
 |---|---|---|---|
 | Tuning | 3 | 3 | Improve prompts and tools. Includes the practice repo's two cases. |
-| Held-out | 10 | 10 | Final results only. Not used for tuning. |
+| Held-out | 10 | 10 | Final results only. Prepared by a fresh session after variant B is locked. |
 
 - A **real bug** needs a buggy version and a fixed version.
 - An **invalid report** needs a written reason, with a source, for why the behavior is correct.
 - Reports in both groups must look alike, so the agent can't guess from style or labels.
+- Exactly 2 of the held-out real bugs have no strong source for the intended behavior.
 - Cases should need only one or two source files to solve, so they fit a small local model.
 
 ## 8. Success criteria
@@ -88,15 +89,17 @@ This is a focused experiment, not a claim to be first. Other tools already run c
 | ID | Measure | How we count it | Target |
 |---|---|---|---|
 | SC-1 | Bugs caught | Real bugs marked `PROVEN_BUG`, where the test fails on the buggy code **and** passes on the fixed code | Variant B: at least 5 of 10* |
-| SC-2 | False alarms | Invalid reports marked `PROVEN_BUG` | Variant B has fewer than A |
-| SC-3 | Real bugs lost | Bugs caught by A minus bugs caught by B | At most 2* |
-| SC-4 | Full picture | `CANT_TELL` count, wrong proofs, failed runs, time, and any cost for both variants | Reported, no target |
+| SC-2 | False alarms | Invalid reports marked `PROVEN_BUG` | Variant B has fewer than A, even after adding back false alarms hidden by verifier failures |
+| SC-3 | Real bugs lost | Bugs caught by A minus bugs caught by B, among the 8 that have a strong source | At most 2* |
+| SC-4 | Full picture | `CANT_TELL` count, wrong proofs, failed runs, time, and any cost for both variants. Also the 2 bugs without a strong source, and what the verifier rejected. | Reported, no target |
 | SC-5 | Usable | Another person runs the demo from the README | Works without help |
 | SC-6 | Explainable | Owner explains why the project exists, how the agent works overall, and what the results show | Done without notes |
 
 \* Starting guesses, made before choosing a local model. We may revise them after the tuning set, but not after seeing held-out results.
 
-If variant A catches very few bugs, the comparison can't tell us much, because B has nothing to lose. The model check in Milestone 5 is there to catch this early.
+If variant A catches very few bugs, the comparison can't tell us much, because B has nothing to lose. If A raises no false alarms, B has nothing to improve. Milestone 5 checks for both early.
+
+DESIGN section 9 explains how repeated and failed runs are counted.
 
 SC-2 and SC-3 are the answer to the research question. Missing them does not make the project a failure; hiding them would.
 
@@ -122,4 +125,4 @@ With 20 cases, results are early evidence, not proof. We report raw counts and a
 | ID | Question | Decide by |
 |---|---|---|
 | Q-2 | Which local model do we start with? | Milestone 4 |
-| Q-3 | Which repos supply the other cases? | Milestone 5 |
+| Q-3 | Which repos supply the other cases? | Milestone 7 |

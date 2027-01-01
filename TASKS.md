@@ -30,10 +30,11 @@ Tasks are done by Claude unless marked **You**.
 *Why: the agent runs code we don't fully trust, so it needs a safe place to do it.*
 *Covers: FR-4, NFR-1, NFR-2*
 
-- [ ] 2.1 Write the Dockerfile.
-- [ ] 2.2 Write `sandbox.py` with the limits in DESIGN section 5.
+- [ ] 2.1 Write one shared Dockerfile with Python and pytest.
+- [ ] 2.2 Write `sandbox.py` with the limits in DESIGN section 5. It takes a code folder and a test file.
 - [ ] 2.3 Test pass, fail, broken test, no tests found, and timeout.
 - [ ] 2.4 Confirm that a test can't reach the network or change the repo.
+- [ ] 2.5 Move the case checks in `tests/test_cases.py` into the sandbox, and confirm the right copy of the code is loaded.
 
 **Done when:** all five result types are reported correctly, and the safety checks pass.
 
@@ -58,9 +59,9 @@ Tasks are done by Claude unless marked **You**.
 - [ ] 4.2 Compare the models with Docker running. **You** approve the pick (Q-2).
 - [ ] 4.3 Write the shared `send` function, with adapters for Ollama and the fake model.
 - [ ] 4.4 Write the loop, including limits, stop reasons, and badly formed tool calls.
-- [ ] 4.5 Add `submit_verdict`, and confirm by code that the test failed.
+- [ ] 4.5 Add `submit_verdict` with variant A's rules, and confirm by code that the test failed.
 - [ ] 4.6 Write the instructions, including checking what the code is meant to do.
-- [ ] 4.7 Add logs, token counts, and time per run, saved as JSON.
+- [ ] 4.7 Add logs, token counts, time per run, and the details NFR-4 requires, saved as JSON.
 - [ ] 4.8 Add loop tests using the fake model.
 - [ ] 4.9 Add the command for running one case, and run both practice cases.
 
@@ -72,15 +73,12 @@ Tasks are done by Claude unless marked **You**.
 *Covers: FR-10, FR-12, NFR-3, NFR-4, NFR-7*
 
 - [ ] 5.1 Prepare four more tuning cases, for 3 real and 3 invalid in total.
-- [ ] 5.2 Write the grader and results table, and check them by hand on the tuning cases.
+- [ ] 5.2 Write the grader and results table, including failed and repeated runs, and check them by hand on the tuning cases.
 - [ ] 5.3 Run variant A on the tuning set and group its failures by cause.
 - [ ] 5.4 Do the model check in DESIGN section 3. Allow one round of fixes, then ask **you** before moving up a step.
-- [ ] 5.5 Collect 20 held-out cases that follow the case rules in DESIGN section 9 (Q-3).
-- [ ] 5.6 Check that no case reveals its answer through git history, labels, or wording.
-- [ ] 5.7 Have the blind checker answer all 20 cases.
-- [ ] 5.8 **You:** Review each disagreement, plus three random cases.
+- [ ] 5.5 Count A's false alarms, and follow the early warning in DESIGN section 3 if there are none.
 
-**Done when:** the chosen model passes the model check, and all 20 answers are settled.
+**Done when:** the chosen model passes the model check, and we know whether A raises false alarms.
 
 ## Milestone 6: Evidence and verifier (variant B)
 
@@ -89,7 +87,7 @@ Tasks are done by Claude unless marked **You**.
 
 - [ ] 6.1 Write the code that checks quotes.
 - [ ] 6.2 Write the evidence rules and the verifier's instructions.
-- [ ] 6.3 Connect the verifier, and confirm it can't see the investigator's reasoning.
+- [ ] 6.3 Connect the verifier, and confirm it can't see the investigator's explanation or conversation. Save the verdict before and after it.
 - [ ] 6.4 Run variant B on the tuning set. Change one thing at a time and record each result.
 
 **Done when:** variant B completes all six tuning cases.
@@ -97,14 +95,18 @@ Tasks are done by Claude unless marked **You**.
 ## Milestone 7: Final comparison
 
 *Why: this answers the project's main question.*
-*Covers: SC-1 to SC-4*
+*Covers: NFR-3, SC-1 to SC-4*
 
-- [ ] 7.1 Estimate the time and any cost, and suggest how many runs per case.
+- [ ] 7.1 Estimate the time and any cost, and suggest one or three runs per case.
 - [ ] 7.2 **You:** Confirm the targets and the number of runs.
 - [ ] 7.3 Lock the prompts and settings. **You** commit and tag this version.
-- [ ] 7.4 Run A and B on the held-out set.
-- [ ] 7.5 Read the log for every false alarm and missed bug.
-- [ ] 7.6 Write up what the results show and what they don't.
+- [ ] 7.4 Have a fresh session prepare the 20 held-out cases, as described in DESIGN section 9 (Q-3).
+- [ ] 7.5 In that session, check that no case reveals its answer through git history, labels, or wording.
+- [ ] 7.6 Have the blind checker answer all 20 cases.
+- [ ] 7.7 **You:** Review each disagreement, plus three random cases.
+- [ ] 7.8 Run A and B on the held-out set.
+- [ ] 7.9 Read the log for every false alarm and missed bug.
+- [ ] 7.10 Write up what the results show and what they don't.
 
 **Done when:** every success measure has a raw count, including any that look bad.
 
@@ -129,5 +131,4 @@ Tasks are done by Claude unless marked **You**.
 
 - A dashboard for exploring runs and results
 - Run the same cases on a stronger model, to see how much the model matters compared with the design
-- Add a variant with evidence but no verifier, to see which part helps
 - Suggest and test a fix, then draft a pull request for a person to approve

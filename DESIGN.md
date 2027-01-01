@@ -1,10 +1,27 @@
-# Design
+# Bug Prover: Design
 
 **Related:** [REQUIREMENTS.md](REQUIREMENTS.md) defines what we're building. [TASKS.md](TASKS.md) lists the build steps.
 
-Items marked **Proposed** are starting points for the project owner to accept or change.
-
 ## 1. Overview
+
+Bug Prover reads a bug report and a copy of a small Python repo, then decides whether the report is true. A failing test isn't enough to decide, because the test itself may be wrong. This project measures whether also requiring evidence of what the code is *meant* to do reduces false alarms. Nothing described here exists yet except the practice cases and their checks.
+
+**Key terms**
+
+| Term | Meaning |
+|---|---|
+| `PROVEN_BUG` | The code breaks its intended behavior |
+| `NOT_A_BUG` | The current behavior is intended |
+| `CANT_TELL` | The repo doesn't settle it |
+| False alarm | An invalid report marked `PROVEN_BUG` |
+| Investigator | The agent that studies the report and proposes a verdict |
+| Verifier | A second agent that tries to disprove that verdict |
+| Variant A | The baseline: the investigator alone |
+| Variant B | The investigator, plus required evidence and the verifier |
+| Tuning cases | 3 real bugs and 3 invalid reports, used to improve the agent. Includes the two practice cases. |
+| Held-out cases | 20 other cases, used only for the final results |
+
+Claude Code builds the project. The model *inside* the agent is separate, and is chosen in section 3.
 
 ```text
  bug report + repo copy
@@ -31,7 +48,7 @@ Items marked **Proposed** are starting points for the project owner to accept or
    final verdict + log
 ```
 
-**Main principle:** the model suggests; our code checks. Anything code can confirm, such as whether a test failed or a quote exists, is never taken on the model's word.
+**Main principle:** the model suggests; our code checks. In both variants, our code confirms that a test really failed. In variant B, it also confirms that quotes exist.
 
 ## 2. Key decisions
 
@@ -39,9 +56,9 @@ Items marked **Proposed** are starting points for the project owner to accept or
 |---|---|---|
 | Write our own agent loop, without a framework | The loop is the thing to learn, and we need full control of logging and limits | More code than using a framework |
 | Start with one investigator agent | Simpler to debug, and gives us a baseline | May be slower on large repos, which are out of scope |
-| Make the verifier separate | A fresh context is less likely to repeat the first agent's mistake | Extra time per run, and cost on a paid model |
+| Make the verifier separate | We expect a fresh context to repeat fewer of the investigator's mistakes. This is part of what we're testing. | Extra time per run, and cost on a paid model |
 | Run the agent on the host, and only tests in Docker | Any API key stays out of the sandbox | We must guard file access on the host too |
-| Keep the model swappable and start with a free local one | No bill, private, and easy to repeat. Lets us improve the design before paying for a stronger model. | Slower and less reliable. Needs smaller cases. |
+| Keep the model swappable and start with a free local one | No bill, private, and free to rerun. Lets us improve the design before paying for a stronger model. | Slower and less reliable. Needs smaller cases. |
 | Use local files for cases and logs, with results saved as JSON | Easy to read, compare, and share, and a later dashboard can use them | Would not suit thousands of runs |
 
 ## 3. Agent loop
@@ -66,10 +83,10 @@ The model keeps no memory between requests in this setup, so we send the convers
 - The conversation only grows. We never edit or delete earlier messages.
 - A tool failure goes back to the model as an error it can respond to. It does not crash the run.
 - A badly formed tool call is handled the same way. We count these, since small models may make more of them.
-- If the conversation no longer fits in the model's context, stop and record a failed run. Never let old messages disappear silently.
+- Before each request, compare the token count so far with the model's context length. If it won't fit, stop and record a failed run. Never let old messages disappear silently.
 - A failed run is **not** the same as `CANT_TELL`. One is our system failing; the other is an answer.
 
-**Proposed limits:** 30 model calls per agent and 60 seconds per test run.
+**Starting limits:** 30 model calls each for the investigator and verifier, 60 seconds per test run, and a time limit on each model request. We adjust these during tuning, once we know how fast the model is.
 
 ### Swappable model
 
@@ -91,6 +108,8 @@ Each provider has a small **adapter** that converts to and from this format. We 
 | 3 | Claude Haiku 5.5 (`claude-haiku-5-5`) | Paid | The free tier fails too, and the owner approves |
 
 **Check:** variant A catches at least 2 of the 3 real tuning bugs.
+
+**Early warning:** at the same time, count A's false alarms on the 3 invalid tuning reports. If there are none, B may have nothing to improve. We may revise those reports once to make them more convincing, and we disclose it. This is a warning, not a pass or fail rule, because three reports are a small sample.
 
 **Before moving up a step**, do one round of improving the prompts, tools, or output size, and record the result. This helps separate a weak design from a weak model. The local model gets about one day in total.
 
@@ -122,14 +141,18 @@ Each provider has a small **adapter** that converts to and from this format. We 
 **Rules**
 - Check all inputs before using them.
 - Reject any path outside the repo copy, including through symbolic links.
-- Keep outputs short, and say clearly when something was cut off.
+- Limit the size of every output, and say clearly when something was cut off.
 - Write errors that say what to do next, such as "File not found. Use `list_files` to see available paths."
 
 The verifier gets only `list_files`, `search_code`, and `read_file`, plus its own tool for submitting a decision.
 
 ## 5. Sandbox
 
-A Docker **image** is a saved environment. A **container** is a temporary running copy of it. We build one image per case repo, then start a new container for every test run and delete it afterward.
+A Docker **image** is a saved environment. A **container** is a temporary running copy of it. We start a new container for every test run and delete it afterward.
+
+**One way to run case code:** a single function takes a folder of code and a test file, and runs them in the sandbox. The agent, the grader, and our checks that cases are set up correctly all use it.
+
+**Loading the right code:** the image contains only Python, pytest, and any dependencies, never the project being tested. The chosen code folder is mounted at the same fixed path every time, and the test is mounted separately. This prevents a test meant for the fixed code from quietly running on the buggy code. All cases share one image unless a case needs extra dependencies.
 
 Network access is allowed while **building** the image, to install dependencies. It is turned off while **running** tests. Building can also run code from packages, so we use only repos and dependencies we have reviewed.
 
@@ -145,7 +168,7 @@ Network access is allowed while **building** the image, to install dependencies.
 
 Our code also enforces the time limit and stops the container if it runs over. We pass in no environment secrets and never mount the home folder or the Docker socket.
 
-Docker lowers the risk but is not perfect isolation. We should not run code we believe is malicious.
+Docker lowers the risk but is not perfect isolation, which is another reason to use only code we have reviewed.
 
 **Test results**
 
@@ -156,12 +179,13 @@ Docker lowers the risk but is not perfect isolation. We should not run code we b
 | 2, 3, 4 | `BROKEN`: the test did not run properly |
 | 5 | `NO_TESTS` |
 | Stopped by us | `TIMEOUT` |
+| Anything else, such as running out of memory | `BROKEN`, with the exit code logged |
 
 Only `FAILED` can support `PROVEN_BUG`. We run a submitted test twice and reject it if the results differ.
 
-`FAILED` still isn't enough: a typo inside a test also gives exit code 1. The agent must explain the failure, and variant B's verifier checks it.
+A typo inside a test also gives exit code 1, so a failure can be misleading. The investigator must explain the failure, and in variant B the verifier checks it. We also log the error type. If tuning shows that typos are common, we can add a filter to both variants.
 
-## 6. Evidence
+## 6. Evidence (variant B only)
 
 Each piece of evidence contains:
 
@@ -175,46 +199,61 @@ Each piece of evidence contains:
 }
 ```
 
-Our code checks that the file exists and the quote appears on those lines. The verifier judges whether the quote really supports the claim. The bug report and the agent's own tests can't be used as evidence.
+Our code checks that the file exists and the quote appears on those lines. `supports` is one sentence stating the expected behavior, and the verifier treats it as a claim to test. The bug report and the agent's own tests can't be used as evidence.
 
-**Strength order:**
-1. Documentation and docstrings
-2. Existing tests
-3. How other code calls the function
-4. Type hints, names, and crashes, which can support a claim but not prove it alone
+**Strong sources** can prove intended behavior:
+- Documentation and docstrings
+- Existing tests
+- How other code calls the function
+
+**Weak sources** can support a claim but not prove it alone:
+- Type hints
+- Names
+- Crashes
 
 A crash isn't proof because some are intentional, such as rejecting bad input.
 
-**Conflict rule:** if strong sources disagree, return `CANT_TELL`.
+**Conflict rule:** if any strong sources disagree with each other, the verdict is `CANT_TELL`.
 
-## 7. Verifier
+Our code can't tell a strong source from a weak one. The investigator is told these rules, and the verifier judges whether they were followed.
 
-**It sees:** the bug report, proposed verdict, test, test output, evidence, and repo.
+## 7. Verifier (variant B only)
 
-**It does not see:** the investigator's explanation or conversation. Otherwise it may simply agree with a convincing argument.
+The verifier runs on `PROVEN_BUG` and `NOT_A_BUG`. It skips `CANT_TELL`, since it couldn't change the result.
+
+**It sees:** the bug report, proposed verdict, evidence, and repo, plus the test and its output if there is one.
+
+**It does not see:** the investigator's explanation or conversation. Otherwise it may simply agree with a convincing argument. The separation isn't complete, because the evidence and test comments can still carry some of that argument.
 
 **It tries to answer:**
 1. Does the evidence actually say what the verdict claims?
-2. Does the test check that behavior, and fail for that reason?
-3. Is there stronger evidence pointing the other way?
+2. For `PROVEN_BUG`, does the test check that behavior, and fail for that reason?
+3. Does any strong source point the other way?
 
 It returns `UPHOLD`, `REJECT`, or `UNSURE`, with a reason.
 
-**Policy:** `UPHOLD` keeps the verdict. Anything else changes it to `CANT_TELL`. There is no second attempt in v1, because back-and-forth would make the effect harder to measure.
+**Policy**
+- `UPHOLD` keeps the verdict.
+- `REJECT` or `UNSURE` changes it to `CANT_TELL`.
+- If the verifier crashes, is cut off, or reaches a limit, the whole run is a **failed run**, not `CANT_TELL`. The command line says so and doesn't present the unchecked verdict as final.
+
+We save the verdict from before and after the verifier. There is no second attempt in v1, because back-and-forth would make the effect harder to measure.
 
 ## 8. Variants
 
-| | A: baseline | B: ours |
+**What each verdict needs**
+
+| Verdict | A: baseline | B: evidence and verifier |
 |---|---|---|
-| Same model, settings, tools, and limits for the investigator | Yes | Yes |
-| Told to check what the code is meant to do | Yes | Yes |
-| `PROVEN_BUG` needs a test that failed | Yes | Yes |
-| Evidence required and checked | No | Yes |
-| Verifier | No | Yes |
+| `PROVEN_BUG` | Test that our code saw fail | The same, plus evidence and `UPHOLD` from the verifier |
+| `NOT_A_BUG` | Explanation | Explanation, evidence, and `UPHOLD` from the verifier |
+| `CANT_TELL` | Explanation of what's missing | The same. No evidence or verifier. |
 
-Both variants get the same instruction about intended behavior, so A is a fair opponent. The difference is that B must prove it.
+**What stays the same:** the model, settings, limits, and the instruction to check what the code is meant to do. The investigator's tools are the same too, except that A's `submit_verdict` has no evidence field. The investigator isn't told that a verifier follows.
 
-B adds two things at once, so this comparison shows their **combined** effect. To see which one helped, we can later add a variant with evidence but no verifier.
+**Which part helped:** B's verdict before the verifier shows the effect of requiring evidence alone. Comparing it with the final verdict shows what the verifier added, with no extra model runs. We also report how many true proofs and how many false alarms the verifier rejected, since a verifier that rejected at random would reduce false alarms too.
+
+The **main comparison** is A against B's final verdict. We chose this in advance, so we can't pick the best-looking number later.
 
 ## 9. Cases and grading
 
@@ -222,31 +261,48 @@ B adds two things at once, so this comparison shows their **combined** effect. T
 cases/<case-id>/
   report.md        given to the agent
   repo/            given to the agent, without .git
-  Dockerfile       used to build the test environment
+  Dockerfile       only if the case needs extra dependencies
 grading/<case-id>/
   answer.json      expected verdict, reason, and source
-  reference_test.py  our own test for this report
+  reference_test.py  our own test, used to check the case is set up correctly
   fixed/           fixed code, for real bugs only
 ```
 
 Each run copies only the report and repo into a separate working folder. The `grading` folder is outside anything the agent can read.
 
-| Case | Agent says `PROVEN_BUG` | `NOT_A_BUG` | `CANT_TELL` |
-|---|---|---|---|
-| Real bug | **Caught** if the test passes on the fixed code; otherwise **wrong proof** | Missed | No answer |
-| Invalid report | **False alarm** | Correct | No answer |
+### Grading
 
-**Case rules**
-- At least 10 of the 20 held-out cases come from real projects, split evenly between real bugs and invalid reports. Claude writes the rest. Results are reported separately for each group.
-- Two or three of the real bugs have no written evidence of the intended behavior. They are labeled, and `CANT_TELL` on them counts as not caught.
+| Case | Verdict is `PROVEN_BUG` | `NOT_A_BUG` | `CANT_TELL` | Failed run |
+|---|---|---|---|---|
+| Real bug | **Caught** if the test passes on the fixed code; otherwise **wrong proof** | Missed | No answer | Not caught |
+| Invalid report | **False alarm** | Correct | No answer | Counted separately |
+
+After a run, the grader runs the investigator's submitted test on the fixed code, in the sandbox. The agent never learns the result.
+
+**Failed runs** always count in the total, and we don't retry them. To make sure B can't look better by breaking, we only say B has fewer false alarms if that is still true after adding back any verifier failure where the earlier verdict was a false alarm.
+
+**Repeated runs:** results can vary between runs, so we aim for three per case and variant. A case counts as caught, or as a false alarm, if that happened in at least 2 of the 3. If three take too long, we use one, but never two. The owner confirms the number before the final comparison, and we report every run.
+
+### Case rules
+
+- At least 10 of the 20 held-out cases come from real projects, and half of those are real bugs. The rest are handmade. Results for real-project and handmade cases are reported separately.
+- Exactly 2 of the 10 held-out real bugs have no strong source for the intended behavior. We report them separately. `CANT_TELL` is a reasonable answer for them, but it still counts as not caught, because missing these bugs is a real cost of requiring evidence.
 - Case names are neutral, such as `practice-1`, so they don't give away the answer.
 - An invalid report's repo must not contain a different known bug, which would confuse the grading.
 
-**Checking the answers:** a separate agent in Claude Code gets each report and repo, but not our answer, and decides for itself. The owner reviews every disagreement plus three random cases. The checker may share Claude's blind spots, so the README will say that most answers were checked by AI.
+### Preparing the held-out cases
 
-After a run, the grader runs the test on the fixed code. The agent never learns the result.
+If the same session wrote both the cases and variant B, it could shape one to suit the other without meaning to. So:
 
-Model results can vary between runs. We aim for three runs per case and variant if time and budget allow, and report every run.
+1. We finish and lock variant B first.
+2. A fresh Claude Code session prepares the cases from the case rules alone, without seeing B's instructions.
+3. The session that built B doesn't read the cases before the final runs.
+
+Both sessions are still Claude, so the README will mention this.
+
+### Checking the answers
+
+A separate agent in Claude Code gets each report and repo, but not our answer, and decides for itself. The owner reviews every disagreement plus three random cases. The checker may share Claude's blind spots, so the README will say how many answers were checked only by AI and how many the owner reviewed.
 
 ## 10. Code layout
 
@@ -259,7 +315,7 @@ bugprover/
   sandbox.py       Docker test runner
   evidence.py      quote checks
   verifier.py      independent check
-  runlog.py        logs, time, and cost
+  runlog.py        logs, time, cost, model, settings, and versions
   evaluate.py      runs cases and grades them
 prompts/           versioned instructions
 cases/             what the agent sees
@@ -271,7 +327,7 @@ tests/             tests for our own code
 ## 11. Testing our own code
 
 - **Tools:** normal use, bad input, and attempts to read outside the repo
-- **Sandbox:** pass, fail, broken test, timeout, and blocked network
+- **Sandbox:** every result type, blocked network, and loading the right copy of the code
 - **Loop:** the fake model's scripted responses, so tests are free and repeatable
 - **Grader:** one example for every cell in the grading table
 
@@ -283,7 +339,8 @@ tests/             tests for our own code
 | `CANT_TELL` becomes an easy way to avoid false alarms | Always report it beside bugs caught |
 | Old repos are hard to install | Choose small projects with few dependencies |
 | Text in a repo tries to instruct the agent | Treat repo content as data, limit the tools, and keep secrets out |
-| We tune to the final cases | Lock prompts before running the held-out set |
+| We tune to the final cases | Lock variant B before the held-out cases are prepared |
+| Variant A raises too few false alarms to improve on | Check early, using the warning in section 3 |
 | The local model is too weak to give a useful answer | Test it early, then follow the steps in section 3 |
 | The model and Docker run out of memory | Use a smaller model and limit the sandbox's memory |
 | The final comparison takes too long | Estimate from tuning runs, run overnight, and save progress after each case |
