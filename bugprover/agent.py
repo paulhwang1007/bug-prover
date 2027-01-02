@@ -6,11 +6,10 @@ import time
 import traceback
 from dataclasses import dataclass, field
 
-from bugprover.tools import DESCRIPTIONS, BadCall, ToolError
+from bugprover.tools import BadCall, ToolError
 
 MAX_MODEL_CALLS = 30
 CHARACTERS_PER_TOKEN = 3  # A cautious guess, for text the model hasn't counted yet.
-ASK_FOR_VERDICT = "You stopped without a verdict. Call submit_verdict now to finish."
 
 log = logging.getLogger(__name__)
 
@@ -20,18 +19,26 @@ class Run:
     """Everything that happened. It ends with either a verdict or a failure, never both."""
 
     conversation: list
+    tools: list  # What the model was told about them.
     model_calls: list = field(default_factory=list)
     bad_tool_calls: int = 0
     verdict: dict | None = None
+    proposed_verdict: dict | None = None  # The investigator's own, from before any verifier.
+    verifier: "Run | None" = None
     failure: str | None = None
     traceback: str | None = None
 
 
 def investigate(instructions, report, tools, model, max_calls=MAX_MODEL_CALLS):
-    run = Run([
-        {"role": "system", "content": instructions},
-        {"role": "user", "content": f"Bug report:\n\n{report}"},
-    ])
+    run = converse(instructions, f"Bug report:\n\n{report}", tools, model, max_calls)
+    run.proposed_verdict = run.verdict
+    return run
+
+
+def converse(instructions, message, tools, model, max_calls=MAX_MODEL_CALLS):
+    """Start a new conversation and keep going until there is a verdict or a failure."""
+    run = Run([{"role": "system", "content": instructions}, {"role": "user", "content": message}],
+              tools.descriptions)
     try:
         run.failure = loop(run, tools, model, max_calls)
     except Exception as error:  # Our system broke. Keep what we have so it can be logged.
@@ -45,14 +52,14 @@ def investigate(instructions, report, tools, model, max_calls=MAX_MODEL_CALLS):
 def loop(run, tools, model, max_calls):
     """Run until there is an accepted verdict. Return why it failed, or None if it didn't."""
     asked_for_verdict = False
-    tokens = estimate_tokens([run.conversation, DESCRIPTIONS])
+    tokens = estimate_tokens([run.conversation, tools.descriptions])
 
     for number in range(1, max_calls + 1):
         if tokens + model.max_output > model.context_length:
             return f"CONTEXT_FULL: about {tokens} tokens used of {model.context_length}"
 
         start = time.monotonic()
-        reply = model.send(run.conversation, DESCRIPTIONS)
+        reply = model.send(run.conversation, tools.descriptions)
         run.model_calls.append({
             "stop_reason": reply.stop_reason,
             "input_tokens": reply.input_tokens,
@@ -75,7 +82,7 @@ def loop(run, tools, model, max_calls):
             if asked_for_verdict:
                 return "NO_VERDICT: the model stopped twice without one"
             asked_for_verdict = True
-            message = {"role": "user", "content": ASK_FOR_VERDICT}
+            message = {"role": "user", "content": tools.reminder}
             run.conversation.append(message)
         else:
             return f"{reply.stop_reason}: {reply.error}".rstrip(": ")

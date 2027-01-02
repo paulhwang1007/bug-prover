@@ -1,4 +1,4 @@
-"""Run a set of cases and grade them: python3 -m bugprover.evaluate RESULTS
+"""Run a set of cases and grade them: python3 -m bugprover.evaluate RESULTS --variant A or B
 
 RESULTS is a JSON file, saved after every run. If it already exists, the evaluation
 continues where it stopped. Runs that are already in it are never repeated.
@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 
 from bugprover import runlog, sandbox
-from bugprover.cli import DEFAULT_MODEL, PROMPT, connect, run_case
+from bugprover.cli import DEFAULT_MODEL, connect, load_variant, run_case
 
 ROOT = Path(__file__).resolve().parent.parent
 FAILED_RUN = "failed run"
@@ -22,11 +22,11 @@ def load_answer(case, root=ROOT):
     return json.loads((root / "grading" / case / "answer.json").read_text())
 
 
-def grade(log, real_bug, fixed):
-    """Compare one run with the answer, as in the DESIGN section 9 table."""
-    if log["failure"]:
+def grade(submitted, real_bug, fixed):
+    """Compare one verdict with the answer, as in the DESIGN section 9 table."""
+    if submitted is None:
         return FAILED_RUN  # For a real bug, this also means it wasn't caught.
-    verdict = log["verdict"]["verdict"]
+    verdict = submitted["verdict"]
     if verdict == "CANT_TELL":
         return "no answer"
     if verdict == "NOT_A_BUG":
@@ -35,16 +35,17 @@ def grade(log, real_bug, fixed):
         return "false alarm"
     with tempfile.TemporaryDirectory(prefix="bugprover-") as folder:
         test = Path(folder) / "test_submitted.py"
-        test.write_text(log["verdict"]["test_code"], encoding="utf-8")
+        test.write_text(submitted["test_code"], encoding="utf-8")
         result = sandbox.run_tests(fixed, test)
     return "caught" if result.status == "PASSED" else "wrong proof"
 
 
-def evaluate(cases, model, repeats, path, root=ROOT, runs=runlog.RUNS):
+def evaluate(cases, model, variant, repeats, path, root=ROOT, runs=runlog.RUNS):
     """Run and grade every case, saving as we go. Return one row per run."""
     setup = {
+        "variant": variant.name,
         "model": model.settings,
-        "prompt_version": runlog.prompt_version(PROMPT.read_text()),
+        "prompt_version": variant.prompt_version,
         "cases": cases,
         "repeats": repeats,
     }
@@ -60,8 +61,13 @@ def evaluate(cases, model, repeats, path, root=ROOT, runs=runlog.RUNS):
         unfinished.replace(path)
 
     def grade_row(row):
-        row["outcome"] = grade(json.loads(Path(row["log"]).read_text()), row["real_bug"],
-                               root / "grading" / row["case"] / "fixed")
+        log = json.loads(Path(row["log"]).read_text())
+        fixed = root / "grading" / row["case"] / "fixed"
+        proposed, final = log["proposed_verdict"], log["verdict"]
+        row["outcome_before_verifier"] = grade(proposed, row["real_bug"], fixed)
+        row["outcome"] = (
+            row["outcome_before_verifier"] if final == proposed else grade(final, row["real_bug"], fixed)
+        )
         save()
 
     for row in rows:  # Left ungraded if Docker failed during grading.
@@ -75,15 +81,17 @@ def evaluate(cases, model, repeats, path, root=ROOT, runs=runlog.RUNS):
                 continue
             logging.info("\n%s, run %d of %d", case, repeat, repeats)
             folder = root / "cases" / case
-            _, log_path = run_case(folder / "report.md", folder / "repo", model, runs=runs)
+            _, log_path = run_case(folder / "report.md", folder / "repo", model, variant, runs=runs)
             log = json.loads(log_path.read_text())
             row = {
                 "case": case,
                 "repeat": repeat,
                 "real_bug": load_answer(case, root)["expected_verdict"] == "PROVEN_BUG",
+                "outcome_before_verifier": None,
+                "verifier": verifier_result(log["verifier"]),
                 "outcome": None,
                 "failure": log["failure"],
-                "error_types": (log["verdict"] or {}).get("error_types", []),
+                "error_types": (log["proposed_verdict"] or {}).get("error_types", []),
                 "bad_tool_calls": log["bad_tool_calls"],
                 "seconds": log["seconds"],
                 "tokens": log["input_tokens"] + log["output_tokens"],
@@ -98,9 +106,32 @@ def evaluate(cases, model, repeats, path, root=ROOT, runs=runlog.RUNS):
     return rows
 
 
-def happened(rows, outcome):
-    """Whether a case counts as this outcome: in at least 2 of 3 runs, or in its only run."""
-    return sum(row["outcome"] == outcome for row in rows) * 2 > len(rows)
+def verifier_result(check):
+    """The verifier's decision, FAILED if it broke, or None if it had nothing to check."""
+    if check is None:
+        return None
+    return "FAILED" if check["failure"] else check["verdict"]["decision"]
+
+
+def count(name, rows, real_bug, happened):
+    """One line of totals. A case counts if it happened in at least 2 of 3 runs, or in its only run."""
+    cases = {}
+    for row in rows:
+        if row["real_bug"] == real_bug:
+            cases.setdefault(row["case"], []).append(happened(row))
+    runs = [result for group in cases.values() for result in group]
+    in_cases = sum(sum(group) * 2 > len(group) for group in cases.values())
+    return f"- {name}: {in_cases} of {len(cases)} cases, {sum(runs)} of {len(runs)} runs"
+
+
+def hidden_false_alarm(row):
+    """A false alarm that only went away because the verifier broke."""
+    return row["verifier"] == "FAILED" and row["outcome_before_verifier"] == "false alarm"
+
+
+def tally(name, values):
+    counts = ", ".join(f"{value} ({number})" for value, number in Counter(values).most_common())
+    return f"- {name}: {counts or 'none'}"
 
 
 def table(rows):
@@ -108,28 +139,35 @@ def table(rows):
     cases = {}
     for row in rows:
         cases.setdefault(row["case"], []).append(row)
-    lines = ["| Case | Report is | Outcome of each run | Average time |", "|---|---|---|---|"]
+    lines = [
+        "| Case | Report is | Before the verifier | Final outcome of each run | Average time |",
+        "|---|---|---|---|---|",
+    ]
     for case, group in cases.items():
         kind = "real" if group[0]["real_bug"] else "invalid"
-        outcomes = ", ".join(row["outcome"] for row in group)
+        before = ", ".join(row["outcome_before_verifier"] for row in group)
+        final = ", ".join(row["outcome"] for row in group)
         minutes = sum(row["seconds"] for row in group) / len(group) / 60
-        lines.append(f"| {case} | {kind} | {outcomes} | {minutes:.1f} min |")
+        lines.append(f"| {case} | {kind} | {before} | {final} | {minutes:.1f} min |")
 
-    lines.append("")
-    for name, outcome, real_bug in [("Bugs caught", "caught", True), ("False alarms", "false alarm", False)]:
-        groups = [group for group in cases.values() if group[0]["real_bug"] == real_bug]
-        in_runs = [row["outcome"] for group in groups for row in group]
-        lines.append(
-            f"- {name}: {sum(happened(group, outcome) for group in groups)} of {len(groups)} cases, "
-            f"{in_runs.count(outcome)} of {len(in_runs)} runs"
-        )
-    for name, values in [
-        ("All outcomes", [row["outcome"] for row in rows]),
-        ("Errors in submitted tests", [error for row in rows for error in row["error_types"]]),
-        ("Reasons for failed runs", [row["failure"] for row in rows if row["failure"]]),
-    ]:
-        counts = ", ".join(f"{value} ({count})" for value, count in Counter(values).most_common())
-        lines.append(f"- {name}: {counts or 'none'}")
+    stopped = [row["outcome_before_verifier"] for row in rows if row["verifier"] in ("REJECT", "UNSURE")]
+    broken = [row["outcome_before_verifier"] for row in rows if row["verifier"] == "FAILED"]
+    lines += [
+        "",
+        count("Bugs caught", rows, True, lambda row: row["outcome"] == "caught"),
+        count("Bugs caught before the verifier", rows, True, lambda row: row["outcome_before_verifier"] == "caught"),
+        count("False alarms", rows, False, lambda row: row["outcome"] == "false alarm"),
+        count("False alarms before the verifier", rows, False,
+              lambda row: row["outcome_before_verifier"] == "false alarm"),
+        count("False alarms, adding back those hidden by verifier failures", rows, False,
+              lambda row: row["outcome"] == "false alarm" or hidden_false_alarm(row)),
+        tally("All outcomes", [row["outcome"] for row in rows]),
+        tally("Verifier results", [row["verifier"] or "not used" for row in rows]),
+        tally("Changed to CANT_TELL by the verifier", stopped),
+        tally("Lost to verifier failures", broken),
+        tally("Errors in submitted tests", [error for row in rows for error in row["error_types"]]),
+        tally("Reasons for failed runs", [row["failure"] for row in rows if row["failure"]]),
+    ]
     lines.append(f"- Badly formed tool calls: {sum(row['bad_tool_calls'] for row in rows)}")
     lines.append(f"- Total time: {sum(row['seconds'] for row in rows) / 60:.0f} min")
     lines.append(f"- Total cost: ${sum(row['cost_usd'] for row in rows):.2f}")
@@ -143,14 +181,16 @@ def main():
     # Never two: a case counts when something happens in at least 2 of 3 runs.
     parser.add_argument("--repeats", type=int, choices=[1, 3], default=3, help="runs per case (default: 3)")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="an Ollama model (default: %(default)s)")
+    parser.add_argument("--variant", choices=["A", "B"], required=True, help="which variant to run")
     options = parser.parse_args()
     cases = sorted(path.parent.name for path in ROOT.glob("grading/*/answer.json"))
     cases = [case for case in cases if load_answer(case)["set"] == options.set]
     if not cases:
         parser.error(f"there are no cases in the set {options.set!r}")
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    variant = load_variant(options.variant)
     try:
-        rows = evaluate(cases, connect(options.model), options.repeats, options.results)
+        rows = evaluate(cases, connect(options.model), variant, options.repeats, options.results)
     except ValueError as error:
         parser.error(str(error))
     print(table(rows))

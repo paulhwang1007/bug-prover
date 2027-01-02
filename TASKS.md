@@ -99,10 +99,10 @@ Tasks are done by Claude unless marked **You**.
 - *A request is refused above about 12,300 tokens, and one run ended at about 13,000. Evidence will make runs longer, so watch for `CONTEXT_FULL`.*
 - *Three runs of all six cases took 70 to 81 minutes.*
 
-- [ ] 6.1 Write the code that checks quotes.
-- [ ] 6.2 Write the evidence rules and the verifier's instructions.
-- [ ] 6.3 Connect the verifier, and confirm it can't see the investigator's explanation or conversation. Save the verdict before and after it.
-- [ ] 6.4 Run variant B on the tuning set. Change one thing at a time and record each result.
+- [x] 6.1 Write the code that checks quotes.
+- [x] 6.2 Write the evidence rules and the verifier's instructions.
+- [x] 6.3 Connect the verifier, and confirm it can't see the investigator's explanation or conversation. Save the verdict before and after it.
+- [x] 6.4 Run variant B on the tuning set. Change one thing at a time and record each result.
 
 **Done when:** variant B completes all six tuning cases.
 
@@ -110,6 +110,14 @@ Tasks are done by Claude unless marked **You**.
 
 *Why: this answers the project's main question.*
 *Covers: NFR-3, SC-1 to SC-4*
+
+*From Milestone 6:*
+- *Variant B got all 18 tuning runs right, with no failed runs, and we didn't need to change its first prompts. DESIGN section 3 has the results.*
+- *On these cases, A and B can barely be told apart. If A raises few false alarms on the held-out cases too, the comparison won't show much. Settle Q-4 in 7.2, before anyone sees those results.*
+- *Time for 7.1: A averages 4.2 minutes per run and B 6.9. For 20 cases, that is about 4 hours for one run each, or 11 for three. An evaluation can be stopped and continued with the same command.*
+- *The results table already shows the outcome before the verifier, what it rejected, and false alarms hidden by its failures.*
+- *`evaluate.py` refuses to continue if the prompts, tool descriptions or settings changed. It doesn't notice other code changes, such as the layout of the verifier's first message, so lock the code too in 7.3.*
+- *The session for 7.4 must not open `prompts/`, `evidence.py`, `verifier.py`, `runs/`, or DESIGN sections 3, 6 and 7. The case rules are in DESIGN section 9 and REQUIREMENTS section 7.*
 
 - [ ] 7.1 Estimate the time and any cost, and suggest one or three runs per case.
 - [ ] 7.2 **You:** Confirm the targets and the number of runs.

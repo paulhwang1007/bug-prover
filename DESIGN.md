@@ -163,6 +163,30 @@ A case counts only if the same thing happened in at least 2 of its 3 runs (secti
 
 **What this means:** variant A can raise false alarms, but rarely. Counted by case, it still has none, so variant B may have little to improve. We won't revise these reports again.
 
+### Tuning results for variant B
+
+We ran all six tuning cases three times each, on the revised reports, with the same model and settings as variant A. The prompt version was `945b38874643`. This was the first version we tried, and the results gave no reason to change it.
+
+| | A, both rounds (36 runs) | B (18 runs) |
+|---|---|---|
+| Real bugs caught | 18 of 18 runs | 9 of 9 runs |
+| False alarms | 1 of 18 runs | 0 of 9 runs |
+| `CANT_TELL` | 0 | 0 |
+| Failed runs, including verifier failures | 0 | 0 |
+| Badly formed tool calls | 0 | 2, both fixed by the model |
+| Average time per run | 4.2 min | 6.9 min, including 2.5 for the verifier |
+| Most tokens in one conversation | 13,036 | 8,055 |
+
+**Before and after the verifier:** identical. The investigator was right in all 18 runs, and the verifier answered `UPHOLD` every time. So these runs don't show whether evidence or the verifier helps.
+
+**Quote checks:** our code sent back two submissions, both in the same `tuning-3` run, because a quote wasn't on the lines given. The model fixed it.
+
+**Can the verifier reject?** Always answering `UPHOLD` would have scored the same, so we tested it separately. For each invalid case, we wrote a false `PROVEN_BUG` by hand, with a test that really fails and a true quote that leaves out the line that settles the question. The verifier rejected all 3, and named the missing line each time. This was one run per case, with verdicts we wrote ourselves, so it shows only that the verifier can catch this kind of mistake. It isn't counted in the table.
+
+**What this means:** B lost no real bugs here. It had no false alarms, but one in A's 18 runs against none in B's 9 could easily be chance. Only the held-out cases can answer the main question.
+
+We paused this evaluation twice. The run in progress each time was stopped before it had a result, and started over.
+
 ### Working within a small model's limits
 
 - Choose a model that supports tool calls and leaves enough memory for Docker.
@@ -248,7 +272,7 @@ Each piece of evidence contains:
 }
 ```
 
-Our code checks that the file exists and the quote appears on those lines. `supports` is one sentence stating the expected behavior, and the verifier treats it as a claim to test. The bug report and the agent's own tests can't be used as evidence.
+Our code checks that the file exists and the quote appears on those lines. Only spacing may differ, because a sentence can continue on the next line. A wrong quote goes back to the model with the real text of those lines, so it can fix it. `supports` is one sentence stating the expected behavior, and the verifier treats it as a claim to test. The bug report and the agent's own tests can't be used as evidence. Both are kept outside the repo copy, so the file check refuses them.
 
 **Strong sources** can prove intended behavior:
 - Documentation and docstrings
@@ -262,7 +286,7 @@ Our code checks that the file exists and the quote appears on those lines. `supp
 
 A crash isn't proof because some are intentional, such as rejecting bad input.
 
-**Conflict rule:** if any strong sources disagree with each other, the verdict is `CANT_TELL`.
+**Conflict rule:** if any strong sources disagree with each other, the verdict is `CANT_TELL`. A specific statement that narrows a general one is not a disagreement, and the specific one wins.
 
 Our code can't tell a strong source from a weak one. The investigator is told these rules, and the verifier judges whether they were followed.
 
@@ -270,7 +294,7 @@ Our code can't tell a strong source from a weak one. The investigator is told th
 
 The verifier runs on `PROVEN_BUG` and `NOT_A_BUG`. It skips `CANT_TELL`, since it couldn't change the result.
 
-**It sees:** the bug report, proposed verdict, evidence, and repo, plus the test and its output if there is one.
+**It sees:** the bug report, proposed verdict, evidence, and repo. For `PROVEN_BUG`, it also sees the submitted test and its output.
 
 **It does not see:** the investigator's explanation or conversation. Otherwise it may simply agree with a convincing argument. The separation isn't complete, because the evidence and test comments can still carry some of that argument.
 
@@ -298,7 +322,7 @@ We save the verdict from before and after the verifier. There is no second attem
 | `NOT_A_BUG` | Explanation | Explanation, evidence, and `UPHOLD` from the verifier |
 | `CANT_TELL` | Explanation of what's missing | The same. No evidence or verifier. |
 
-**What stays the same:** the model, settings, limits, and the instruction to check what the code is meant to do. The investigator's tools are the same too, except that A's `submit_verdict` has no evidence field. The investigator isn't told that a verifier follows.
+**What stays the same:** the model, settings, limits, and the instruction to check what the code is meant to do. The investigator's tools are the same too, except that A's `submit_verdict` has no evidence field. The investigator isn't told that a verifier follows. B's instructions are A's, word for word, with the evidence rules added at the end (`prompts/evidence.md`). Those rules also tell it to look for every strong source, so that extra push is part of what B tests.
 
 **Which part helped:** B's verdict before the verifier shows the effect of requiring evidence alone. Comparing it with the final verdict shows what the verifier added, with no extra model runs. We also report how many true proofs and how many false alarms the verifier rejected, since a verifier that rejected at random would reduce false alarms too.
 

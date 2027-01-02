@@ -6,6 +6,7 @@ import pytest
 
 from bugprover import evaluate as ev
 from bugprover import sandbox
+from bugprover.cli import load_variant
 from bugprover.models import FakeModel, Reply, ToolCall
 
 GOOD_TEST = "from app import VALUE\ndef test(): assert VALUE == 2"
@@ -41,9 +42,9 @@ def verdict(name):
 FAILURE = [Reply("CUT_OFF")]
 
 
-def run(root, cases, *replies, repeats=1):
+def run(root, cases, *replies, repeats=1, variant="A"):
     model = FakeModel([reply for group in replies for reply in group])
-    rows = ev.evaluate(cases, model, repeats, root / "results.json", root, root / "runs")
+    rows = ev.evaluate(cases, model, load_variant(variant), repeats, root / "results.json", root, root / "runs")
     assert json.loads((root / "results.json").read_text())["rows"] == rows
     assert model.replies == []
     return rows
@@ -74,8 +75,8 @@ def test_table_counts_failed_and_repeated_runs(root):
         repeats=3,
     )
     text = ev.table(rows)
-    assert "| case-1 | real | caught, failed run, wrong proof |" in text
-    assert "| case-2 | invalid | false alarm, correct, correct |" in text
+    assert "| case-1 | real | caught, failed run, wrong proof | caught, failed run, wrong proof |" in text
+    assert "| case-2 | invalid | false alarm, correct, correct | false alarm, correct, correct |" in text
     # One of three runs is not enough for a case to count. Failed runs stay in the totals.
     assert "Bugs caught: 0 of 1 cases, 1 of 3 runs" in text
     assert "False alarms: 0 of 1 cases, 1 of 3 runs" in text
@@ -108,3 +109,42 @@ def test_refuses_to_mix_different_settings(root):
     run(root, ["case-2"], verdict("NOT_A_BUG"))
     with pytest.raises(ValueError, match="other settings"):
         run(root, ["case-2"], repeats=3)
+    with pytest.raises(ValueError, match="other settings"):
+        run(root, ["case-2"], variant="B")
+
+
+def checked(name, *verifier, code=GOOD_TEST):
+    """Variant B's replies: an investigator with evidence, then the verifier."""
+    quote = {"file": "app.py", "start_line": 1, "end_line": 1, "quote": "VALUE = 1", "supports": "It is 1."}
+    arguments = {"verdict": name, "explanation": "Because.", "evidence": [quote]}
+    calls = [ToolCall("submit_verdict", arguments)]
+    if name == "PROVEN_BUG":
+        arguments["test_id"] = "test_1"
+        calls.insert(0, ToolCall("write_test", {"code": code}))
+    return [Reply("TOOL_CALLS", tool_calls=calls), *verifier]
+
+
+def decision(name):
+    return Reply("TOOL_CALLS", tool_calls=[ToolCall("submit_decision", {"decision": name, "reason": "Because."})])
+
+
+def test_variant_b_reports_what_the_verifier_changed(root):
+    rows = run(
+        root, ["case-1", "case-2"],
+        checked("PROVEN_BUG", decision("UPHOLD")), checked("PROVEN_BUG", decision("REJECT")),
+        checked("PROVEN_BUG", decision("UNSURE")), checked("PROVEN_BUG", Reply("CUT_OFF")),
+        verdict("CANT_TELL"), checked("PROVEN_BUG", Reply("CUT_OFF")),
+        repeats=3, variant="B",
+    )
+    assert [row["verifier"] for row in rows] == ["UPHOLD", "REJECT", "UNSURE", "FAILED", None, "FAILED"]
+    text = ev.table(rows)
+    assert "| case-1 | real | caught, caught, no answer | caught, no answer, no answer |" in text
+    assert "| case-2 | invalid | false alarm, false alarm, false alarm | no answer, failed run, failed run |" in text
+    assert "Bugs caught: 0 of 1 cases, 1 of 3 runs" in text
+    assert "Bugs caught before the verifier: 1 of 1 cases, 2 of 3 runs" in text
+    assert "False alarms: 0 of 1 cases, 0 of 3 runs" in text
+    # B must not look better by breaking, so these two are added back.
+    assert "hidden by verifier failures: 1 of 1 cases, 2 of 3 runs" in text
+    assert "Changed to CANT_TELL by the verifier: false alarm (1), caught (1)" in text
+    assert "Lost to verifier failures: false alarm (2)" in text
+    assert "VERIFIER_CUT_OFF (2)" in text

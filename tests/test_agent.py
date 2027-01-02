@@ -121,7 +121,7 @@ def test_only_the_first_verdict_counts(investigate):
 
 def test_asks_once_for_a_missing_verdict(investigate):
     run, model = investigate(Reply("DONE", "It looks fine."), verdict("NOT_A_BUG"))
-    assert model.seen[1][-1] == {"role": "user", "content": agent.ASK_FOR_VERDICT}
+    assert model.seen[1][-1] == {"role": "user", "content": Tools.reminder}
     assert run.verdict["verdict"] == "NOT_A_BUG"
 
 
@@ -159,6 +159,11 @@ def test_docker_failure_stops_the_run(investigate, monkeypatch):
     assert "RuntimeError" in run.traceback and len(run.model_calls) == 2
 
 
+def test_variant_a_is_unchanged():
+    """Its recorded results in DESIGN section 3 are only valid for this exact version."""
+    assert cli.load_variant("A").prompt_version == "0b65b9fee244"
+
+
 def test_error_types():
     output = (
         "t.py:2: in test_a\n    f()\nE   NameError: name 'f' is not defined\n"
@@ -178,7 +183,7 @@ def test_run_case_hides_answers_and_saves_a_log(case, tmp_path):
 
     def run(folder):
         model = FakeModel([calls(("list_files", {}), input_tokens=10, output_tokens=5), verdict("NOT_A_BUG")])
-        result, path = cli.run_case(case / "report.md", repo, model, runs=tmp_path / folder)
+        result, path = cli.run_case(case / "report.md", repo, model, cli.load_variant("A"), runs=tmp_path / folder)
         return result, json.loads(path.read_text())
 
     result, log = run("runs")
@@ -187,6 +192,7 @@ def test_run_case_hides_answers_and_saves_a_log(case, tmp_path):
     assert (log["input_tokens"], log["output_tokens"], log["cost_usd"]) == (10, 5, 0)
     assert log["model"] == {"provider": "fake"} and len(log["model_calls"]) == 2
     assert log["conversation"] == result.conversation
+    assert log["variant"] == "A" and log["verifier"] is None and log["proposed_verdict"] == log["verdict"]
 
     # The case version changes when the case does, and only then.
     assert run("runs")[1]["case_version"] == log["case_version"]

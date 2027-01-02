@@ -50,16 +50,16 @@ Start the local model server, and leave it running in its own terminal. The mode
 ollama serve
 ```
 
-Check one bug report. Docker must be running, and the log is saved in `runs/`:
+Check one bug report with variant B. Add `--variant A` for the baseline. Docker must be running, and the log is saved in `runs/`:
 
 ```bash
 python3 -m bugprover.cli cases/practice-1/report.md cases/practice-1/repo
 ```
 
-Run the tuning cases three times each and grade them, in about 75 minutes. Use a new file name for each evaluation. If one stops partway, the same command continues it:
+Run the tuning cases three times each and grade them. This takes about 75 minutes for variant A and 2 hours for B. Use a new file name for each evaluation. If one stops partway, the same command continues it:
 
 ```bash
-python3 -m bugprover.evaluate runs/tuning.json
+python3 -m bugprover.evaluate runs/tuning.json --variant B
 ```
 
 Run all checks. Docker must be running:

@@ -6,41 +6,38 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from bugprover.tools import DESCRIPTIONS
-
 RUNS = Path(__file__).resolve().parent.parent / "runs"
 
 
-def save(run, *, case, variant, settings, limits, instructions, case_version, seconds, folder):
+def save(run, *, case, variant, settings, limits, prompt_version, case_version, seconds, folder):
     now = datetime.now(timezone.utc)
+    agents = [run, run.verifier] if run.verifier else [run]
     record = {
         "case": case,
         "case_version": case_version,
         "variant": variant,
         "model": settings,
         "limits": limits,
-        "prompt_version": prompt_version(instructions),
+        "prompt_version": prompt_version,
         "finished_at": now.isoformat(timespec="seconds"),
+        "proposed_verdict": run.proposed_verdict,  # Before any verifier.
         "verdict": run.verdict,
         "failure": run.failure,
         "traceback": run.traceback,
         "seconds": round(seconds, 1),
-        "input_tokens": sum(call["input_tokens"] for call in run.model_calls),
-        "output_tokens": sum(call["output_tokens"] for call in run.model_calls),
+        "input_tokens": sum(call["input_tokens"] for each in agents for call in each.model_calls),
+        "output_tokens": sum(call["output_tokens"] for each in agents for call in each.model_calls),
         "cost_usd": 0,  # shortcut: every model so far is free, add prices with the first paid one
-        "bad_tool_calls": run.bad_tool_calls,
+        "bad_tool_calls": sum(each.bad_tool_calls for each in agents),
         "model_calls": run.model_calls,
-        "tools": DESCRIPTIONS,
+        "tools": run.tools,
         "conversation": run.conversation,
+        "verifier": vars(run.verifier) if run.verifier else None,
     }
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{now:%Y%m%d-%H%M%S}-{uuid4().hex[:6]}.json"
     path.write_text(json.dumps(record, indent=2))
     return path
-
-
-def prompt_version(instructions):
-    return fingerprint(instructions, json.dumps(DESCRIPTIONS))
 
 
 def fingerprint(*parts):

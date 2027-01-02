@@ -97,7 +97,7 @@ This is a focused experiment, not a claim to be first. Other tools already run c
 
 \* Starting guesses, made before choosing a local model. We may revise them after the tuning set, but not after seeing held-out results.
 
-If variant A catches very few bugs, the comparison can't tell us much, because B has nothing to lose. If A raises no false alarms, B has nothing to improve. Milestone 5 checked for both early: A caught all 3 real tuning bugs, but raised only 1 false alarm in 18 runs on invalid reports. DESIGN section 3 has the details.
+If variant A catches very few bugs, the comparison can't tell us much, because B has nothing to lose. If A raises no false alarms, B has nothing to improve. Milestone 5 checked for both early: A caught all 3 real tuning bugs, but raised only 1 false alarm in 18 runs on invalid reports. Milestone 6 then ran variant B on the same cases: it also caught all 3, with 0 false alarms in 9 runs. DESIGN section 3 has the details.
 
 DESIGN section 9 explains how repeated and failed runs are counted.
 

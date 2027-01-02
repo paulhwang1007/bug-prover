@@ -7,7 +7,7 @@ from bugprover import sandbox
 
 MAX_OUTPUT = 4000
 MAX_LINE = 300
-PYTHON_TYPES = {"string": str, "integer": int}
+PYTHON_TYPES = {"string": str, "integer": int, "array": list}
 VERDICTS = ["PROVEN_BUG", "NOT_A_BUG", "CANT_TELL"]
 
 
@@ -93,6 +93,9 @@ DESCRIPTIONS = [
 class Tools:
     """The tools for one run, tied to one repo copy and one new folder for tests."""
 
+    descriptions = DESCRIPTIONS  # Also the list of tools a model may call.
+    reminder = "You stopped without a verdict. Call submit_verdict now to finish."
+
     def __init__(self, repo, tests_dir):
         self.repo = Path(repo).resolve(strict=True)
         self.tests_dir = Path(tests_dir).resolve()
@@ -104,9 +107,9 @@ class Tools:
 
     def call(self, name, arguments):
         """Run the tool a model asked for and return text, or raise ToolError."""
-        tool = next((tool for tool in DESCRIPTIONS if tool["name"] == name), None)
+        tool = next((tool for tool in self.descriptions if tool["name"] == name), None)
         if tool is None:
-            names = ", ".join(tool["name"] for tool in DESCRIPTIONS)
+            names = ", ".join(tool["name"] for tool in self.descriptions)
             raise BadCall(f"Unknown tool {name!r}. Available tools: {names}.")
         check_arguments(tool, arguments)
         return getattr(self, name)(**arguments)
