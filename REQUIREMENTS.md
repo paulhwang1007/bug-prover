@@ -88,14 +88,16 @@ This is a focused experiment, not a claim to be first. Other tools already run c
 
 | ID | Measure | How we count it | Target |
 |---|---|---|---|
-| SC-1 | Bugs caught | Real bugs marked `PROVEN_BUG`, where the test fails on the buggy code **and** passes on the fixed code | Variant B: at least 5 of 10* |
-| SC-2 | False alarms | Invalid reports marked `PROVEN_BUG` | Variant B has fewer than A, even after adding back false alarms hidden by verifier failures |
-| SC-3 | Real bugs lost | Bugs caught by A minus bugs caught by B, among the 8 that have a strong source | At most 2* |
+| SC-1 | Bugs caught | Real bugs marked `PROVEN_BUG`, where the test fails on the buggy code **and** passes on the fixed code | Variant B: at least 6 of 10 cases |
+| SC-2 | False alarms | Runs on invalid reports that end in `PROVEN_BUG`, out of 30 per variant. We also report how many cases they came from. | Variant B has fewer than A, even after adding back false alarms hidden by verifier failures |
+| SC-3 | Real bugs lost | Bugs caught by A minus bugs caught by B, among the 8 that have a strong source | At most 2 cases |
 | SC-4 | Full picture | `CANT_TELL` count, wrong proofs, failed runs, time, and any cost for both variants. Also the 2 bugs without a strong source, and what the verifier rejected. | Reported, no target |
 | SC-5 | Usable | Another person runs the demo from the README | Works without help |
 | SC-6 | Explainable | Owner explains why the project exists, how the agent works overall, and what the results show | Done without notes |
 
-\* Starting guesses, made before choosing a local model. We may revise them after the tuning set, but not after seeing held-out results.
+The owner confirmed these targets on January 1, 2027, before any held-out case existed. They can't change now. SC-1 was raised from 5, because variant B caught every real bug in tuning. Two of the 10 bugs have no strong source, so about 8 is the most we expect B to catch.
+
+Each case runs three times per variant. SC-1 and SC-3 count cases: a bug is caught if at least 2 of its 3 runs catch it. SC-2 counts runs, because false alarms are rare and counting cases would hide them. The weakness is that runs of the same case aren't independent, so one tricky case can add up to 3.
 
 If variant A catches very few bugs, the comparison can't tell us much, because B has nothing to lose. If A raises no false alarms, B has nothing to improve. Milestone 5 checked for both early: A caught all 3 real tuning bugs, but raised only 1 false alarm in 18 runs on invalid reports. Milestone 6 then ran variant B on the same cases: it also caught all 3, with 0 false alarms in 9 runs. DESIGN section 3 has the details.
 
@@ -122,10 +124,10 @@ With 20 cases, results are early evidence, not proof. We report raw counts and a
 
 **Decided**
 - Q-2: we start with `qwen3.5:9b`, run locally through Ollama. DESIGN section 3 has the comparison.
+- Q-4: SC-2 counts runs, not cases. Section 8 explains why.
 
 **Open questions**
 
 | ID | Question | Decide by |
 |---|---|---|
 | Q-3 | Which repos supply the other cases? | Milestone 7 |
-| Q-4 | False alarms are rare and may not repeat in 2 of 3 runs. Should SC-2 count runs instead of cases? | Task 7.2, before any held-out results |

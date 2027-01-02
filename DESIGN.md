@@ -344,6 +344,8 @@ grading/<case-id>/
 
 Each run copies only the repo into a separate working folder, without git history or compiled Python files, which could reveal the fixed code. Links are copied as links, so they can't pull in outside files. The report goes straight into the conversation. The `grading` folder is outside anything the agent can read.
 
+Each `answer.json` also has `set` (`tuning` or `held-out`), `source` (`handmade`, or the real project it came from), and `has_written_evidence`, which is false only for the 2 bugs without a strong source. The final results are split using these fields.
+
 ### Grading
 
 | Case | Verdict is `PROVEN_BUG` | `NOT_A_BUG` | `CANT_TELL` | Failed run |
@@ -355,7 +357,17 @@ After a run, the grader runs the investigator's submitted test on the fixed code
 
 **Failed runs** always count in the total, and we don't retry them. To make sure B can't look better by breaking, we only say B has fewer false alarms if that is still true after adding back any verifier failure where the earlier verdict was a false alarm.
 
-**Repeated runs:** results can vary between runs, so we aim for three per case and variant. A case counts as caught, or as a false alarm, if that happened in at least 2 of the 3. If three take too long, we use one, but never two. The owner confirms the number before the final comparison, and we report every run.
+**Repeated runs:** results can vary between runs, so the final comparison uses three per case and variant. The owner confirmed this before any held-out case existed. A bug counts as caught if that happened in at least 2 of its 3 runs. False alarms are compared by run instead (SC-2), because they are rare and counting cases would hide them. We report both counts, and every run. From the tuning averages, all 120 runs should take about 11 hours: 4.2 for A and 6.9 for B. Real-project code may take longer.
+
+### The locked version
+
+The owner tags the locked version `v1-locked` in git. From then until the final runs are finished, `bugprover/`, `prompts/`, and the `Dockerfile` must not change, and the sandbox image must not be rebuilt. This command must print nothing before each final run:
+
+```bash
+git diff v1-locked -- bugprover prompts Dockerfile
+```
+
+The prompt versions must be `0b65b9fee244` for A and `945b38874643` for B. The model settings must match the tuning runs, including the Ollama version (`0.40.26`) and the model's digest, its exact version (`d63f830f28d5`). Every run log records both.
 
 ### Case rules
 

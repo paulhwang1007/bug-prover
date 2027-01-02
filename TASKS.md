@@ -119,8 +119,15 @@ Tasks are done by Claude unless marked **You**.
 - *`evaluate.py` refuses to continue if the prompts, tool descriptions or settings changed. It doesn't notice other code changes, such as the layout of the verifier's first message, so lock the code too in 7.3.*
 - *The session for 7.4 must not open `prompts/`, `evidence.py`, `verifier.py`, `runs/`, or DESIGN sections 3, 6 and 7. The case rules are in DESIGN section 9 and REQUIREMENTS section 7.*
 
-- [ ] 7.1 Estimate the time and any cost, and suggest one or three runs per case.
-- [ ] 7.2 **You:** Confirm the targets and the number of runs.
+*Decided in 7.1 and 7.2, before any held-out case existed:*
+- *Three runs per case, about 11 hours in total. REQUIREMENTS section 8 has the final targets and how each is counted.*
+- *DESIGN section 9 explains the lock and the check to do before each final run.*
+- *Commands for 7.8, one at a time, with the Mac plugged in:*
+  - *`caffeinate -i python3 -m bugprover.evaluate runs/final-a.json --variant A --set held-out --repeats 3`*
+  - *`caffeinate -i python3 -m bugprover.evaluate runs/final-b.json --variant B --set held-out --repeats 3`*
+
+- [x] 7.1 Estimate the time and any cost, and suggest one or three runs per case.
+- [x] 7.2 **You:** Confirm the targets and the number of runs.
 - [ ] 7.3 Lock the prompts and settings. **You** commit and tag this version.
 - [ ] 7.4 Have a fresh session prepare the 20 held-out cases, as described in DESIGN section 9 (Q-3).
 - [ ] 7.5 In that session, check that no case reveals its answer through git history, labels, or wording.
