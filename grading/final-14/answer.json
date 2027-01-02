@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "held-out",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "A comment in settings.py says a wait is never longer than 30 seconds, because the provider forgets the payment after that. So the fifth and sixth waits are correctly 30.",
+  "evidence": {
+    "file": "settings.py",
+    "start_line": 6,
+    "end_line": 7,
+    "quote": "so a\n# wait is never longer than this."
+  }
+}

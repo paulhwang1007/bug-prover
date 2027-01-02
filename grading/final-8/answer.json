@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "held-out",
+  "source": "deepmerge, https://github.com/toumorokoshi/deepmerge, commit f4822dec8ce4aec26fa142777ae949f543e341ad (2026-06-22), fixed in commit d180db58506391428b2adbdb245cd578f61d2eff (2026-08-17), MIT License. Shortened to the parts the case needs.",
+  "has_written_evidence": true,
+  "reason": "The docstring says the new object is used unless it is empty or null. The code uses a truth test, so 0 and False are also treated as empty and the old value is kept.",
+  "evidence": {
+    "file": "deepmerge/strategy/type_conflict.py",
+    "start_line": 33,
+    "end_line": 33,
+    "quote": "overrides the new object over the old object only if the new object is not empty or null"
+  }
+}

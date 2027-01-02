@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "held-out",
+  "source": "humanize, https://github.com/python-humanize/humanize, commit 984526c02448110a8392dde3f5e26096dfd7c729 (2026-09-16), fixed in commit e46732ed235019682b7bfc6c44443e247b332e95 (2026-09-16), MIT License. Shortened to the parts the case needs.",
+  "has_written_evidence": true,
+  "reason": "The docstring says precision is the number of digits in the output. The number of decimals is chosen for 9.999, and rounding then adds a digit before the decimal point, so the output has 4 digits instead of 3.",
+  "evidence": {
+    "file": "humanize/number.py",
+    "start_line": 120,
+    "end_line": 120,
+    "quote": "precision (int): The number of digits the output should contain."
+  }
+}

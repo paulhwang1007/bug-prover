@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "held-out",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The README says a deny rule beats an allow rule in any order. The code returns the effect of the first matching rule, so a deny rule after an allow rule is ignored.",
+  "evidence": {
+    "file": "README.md",
+    "start_line": 8,
+    "end_line": 8,
+    "quote": "A deny rule beats an allow rule, whatever order they are listed in."
+  }
+}

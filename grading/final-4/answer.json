@@ -1,0 +1,7 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "held-out",
+  "source": "handmade",
+  "has_written_evidence": false,
+  "reason": "In the ISBN-10 standard, the last character can be X, which stands for 10. The code can't read it and crashes. Nothing in the repo mentions X, so this rule is only known from outside the repo."
+}

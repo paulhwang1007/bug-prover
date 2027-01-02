@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "held-out",
+  "source": "boltons, https://github.com/mahmoud/boltons, commit 59bd0fbc60352f5fe1ca96b758f363fb67729a66 (2026-10-25), fixed in commit 1e6c79503e0926a64618b840d009aab58e176abb (2026-10-25), BSD-3-Clause. Shortened to the parts the case needs.",
+  "has_written_evidence": true,
+  "reason": "The docstring says ValueError is raised on parse failure. The code only loops over the parts that match its pattern, so text with no match gives a zero timedelta instead of an error.",
+  "evidence": {
+    "file": "boltons/timeutils.py",
+    "start_line": 34,
+    "end_line": 34,
+    "quote": "ValueError: on parse failure."
+  }
+}

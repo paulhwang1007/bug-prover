@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "held-out",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "A comment in the tests says a teaser always ends after a whole word, even if more letters would fit. 'Community gardens…' has 18 characters and doesn't fit in 15, so 'Community…' is correct.",
+  "evidence": {
+    "file": "tests/test_teaser.py",
+    "start_line": 13,
+    "end_line": 13,
+    "quote": "always ends after a whole word, even if more letters would fit."
+  }
+}

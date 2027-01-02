@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "held-out",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The README says undo puts every card back where it was. The history keeps a shallow copy of the columns, so its card lists are the same lists that later changes edit, and undo restores nothing.",
+  "evidence": {
+    "file": "README.md",
+    "start_line": 7,
+    "end_line": 7,
+    "quote": "`undo` puts every card back where it was before the last change."
+  }
+}

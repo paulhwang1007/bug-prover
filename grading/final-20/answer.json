@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "held-out",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The README says heating starts when the room is more than half a degree below the target. 19.7 is only 0.3 below 20, so the heating correctly stays off.",
+  "evidence": {
+    "file": "README.md",
+    "start_line": 6,
+    "end_line": 6,
+    "quote": "The heating starts when the room is more than half a degree below the target."
+  }
+}

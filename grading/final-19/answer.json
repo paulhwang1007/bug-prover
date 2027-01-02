@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "held-out",
+  "source": "cachetools, https://github.com/tkem/cachetools, commit f281fbf9b3d403586327ef559dba546b114bda2d (2026-11-29), MIT License. Shortened to the parts the case needs.",
+  "has_written_evidence": true,
+  "reason": "The docs say that when items were used equally often, the least recently used one is discarded. Page b was read before page a, so discarding b is correct, no matter which was stored first.",
+  "evidence": {
+    "file": "docs/index.rst",
+    "start_line": 13,
+    "end_line": 14,
+    "quote": "In case of a\n   tie, the least recently used of these items is discarded."
+  }
+}

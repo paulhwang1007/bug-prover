@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "held-out",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The caller in newsletter.py says read_contacts leaves out members without an email address, because they get a printed copy. The ValueError is for a missing column, and this file has both columns.",
+  "evidence": {
+    "file": "newsletter.py",
+    "start_line": 9,
+    "end_line": 10,
+    "quote": "Members who gave no email address get a printed copy instead, so\n    `read_contacts` leaves them out."
+  }
+}

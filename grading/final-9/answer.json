@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "held-out",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The README says the last 5 of every item are kept for customers in the shop. With 12 lamps, online orders can reserve at most 7, so refusing 10 is correct.",
+  "evidence": {
+    "file": "README.md",
+    "start_line": 6,
+    "end_line": 6,
+    "quote": "The last 5 of every item are kept for customers in the shop. Online orders can't reserve them."
+  }
+}

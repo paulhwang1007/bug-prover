@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "held-out",
+  "source": "more-itertools, https://github.com/more-itertools/more-itertools, commit 81c21a8db1c922260cd673841257fb9b112c1318 (2026-10-07), MIT License. Shortened to the parts the case needs.",
+  "has_written_evidence": true,
+  "reason": "The docstring says duplicates within one input that aren't in the others are duplicated in the output. Eggs are only on the first list, so listing them twice is correct.",
+  "evidence": {
+    "file": "more_itertools/more.py",
+    "start_line": 23,
+    "end_line": 24,
+    "quote": "If there are duplicates in one input iterable that aren't in the others\n    they will be duplicated in the output."
+  }
+}

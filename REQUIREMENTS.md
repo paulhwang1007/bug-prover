@@ -125,9 +125,6 @@ With 20 cases, results are early evidence, not proof. We report raw counts and a
 **Decided**
 - Q-2: we start with `qwen3.5:9b`, run locally through Ollama. DESIGN section 3 has the comparison.
 - Q-4: SC-2 counts runs, not cases. Section 8 explains why.
+- Q-3: the 10 real-project cases use shortened code from humanize, more-itertools, deepmerge, and cachetools (MIT), and boltons, python-dotenv, and python-semver (BSD-3-Clause). Each `answer.json` records the source.
 
-**Open questions**
-
-| ID | Question | Decide by |
-|---|---|---|
-| Q-3 | Which repos supply the other cases? | Milestone 7 |
+**Open questions:** none

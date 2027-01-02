@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "held-out",
+  "source": "more-itertools, https://github.com/more-itertools/more-itertools, commit 81c21a8db1c922260cd673841257fb9b112c1318 (2026-10-07), fixed in commit af341af7fd98bd77246930eed7260ee64f83201e (2026-10-23), MIT License. Shortened to the parts the case needs.",
+  "has_written_evidence": true,
+  "reason": "The docstring says replace yields the items from the iterable, with some replaced by the substitutes. None is in neither. For an empty input, the padding is one item short of a window, so windowed fills it with its default None, which is then returned as an item.",
+  "evidence": {
+    "file": "more_itertools/more.py",
+    "start_line": 103,
+    "end_line": 104,
+    "quote": "Yield the items from *iterable*, replacing the items for which *pred*\n    returns ``True`` with the items from the iterable *substitutes*."
+  }
+}

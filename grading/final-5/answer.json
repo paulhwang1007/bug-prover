@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "held-out",
+  "source": "python-dotenv, https://github.com/theskumar/python-dotenv, commit 49515afee2d50c33cad9419b3800b3a0dc93fc59 (2026-08-16), fixed in commit f5485a61eefa5e686d6d5bdc7aa9ad6b104b1e92 (2026-08-17), BSD-3-Clause. Shortened to the parts the case needs. A later, unrelated fix to line endings is included in both versions.",
+  "has_written_evidence": true,
+  "reason": "The README says values can be followed by a comment, and a comment after a non-empty value is removed. After an empty value, the equal sign pattern has already read the space, so the comment isn't recognized and becomes the value.",
+  "evidence": {
+    "file": "README.md",
+    "start_line": 55,
+    "end_line": 55,
+    "quote": "Values can be followed by a comment."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "held-out",
+  "source": "handmade",
+  "has_written_evidence": false,
+  "reason": "The usual definition of a median takes the mean of the two middle values when there is an even number of them. The code returns the higher one. Nothing in the repo says how an even number of times is handled, so this rule is only known from outside the repo."
+}

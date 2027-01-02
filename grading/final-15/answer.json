@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "PROVEN_BUG",
+  "set": "held-out",
+  "source": "handmade",
+  "has_written_evidence": true,
+  "reason": "The README charges every started hour and has no daily maximum. The code uses timedelta.seconds, which leaves out whole days, so 25 hours is charged as 1 hour.",
+  "evidence": {
+    "file": "README.md",
+    "start_line": 5,
+    "end_line": 5,
+    "quote": "Parking costs $2.00 for every hour that has started."
+  }
+}

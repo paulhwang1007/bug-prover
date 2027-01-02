@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "held-out",
+  "source": "python-dotenv, https://github.com/theskumar/python-dotenv, commit 49515afee2d50c33cad9419b3800b3a0dc93fc59 (2026-08-16), BSD-3-Clause. Shortened to the parts the case needs. Two later, unrelated fixes to the parser are included.",
+  "has_written_evidence": true,
+  "reason": "The README says that with dotenv_values(), a variable takes its value from the .env file first and from the environment second. The sentence in the report is about load_dotenv(), which has the opposite order.",
+  "evidence": {
+    "file": "README.md",
+    "start_line": 96,
+    "end_line": 99,
+    "quote": "With `load_dotenv(override=True)` or `dotenv_values()`, the value of a variable\nis the first of the values defined in the following list:\n\n- Value of that variable in the `.env` file."
+  }
+}

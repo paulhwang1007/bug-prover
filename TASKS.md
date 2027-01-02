@@ -126,12 +126,16 @@ Tasks are done by Claude unless marked **You**.
   - *`caffeinate -i python3 -m bugprover.evaluate runs/final-a.json --variant A --set held-out --repeats 3`*
   - *`caffeinate -i python3 -m bugprover.evaluate runs/final-b.json --variant B --set held-out --repeats 3`*
 
+*From 7.4 and 7.5:*
+- *`final-1` to `final-20` are ready. Don't open them in the session that runs the comparison until every run is finished.*
+- *If Docker says a case folder doesn't exist, list `cases/` and `grading/` from inside a container. Run the full test suite once before the final runs.*
+
 - [x] 7.1 Estimate the time and any cost, and suggest one or three runs per case.
 - [x] 7.2 **You:** Confirm the targets and the number of runs.
-- [ ] 7.3 Lock the prompts and settings. **You** commit and tag this version.
-- [ ] 7.4 Have a fresh session prepare the 20 held-out cases, as described in DESIGN section 9 (Q-3).
-- [ ] 7.5 In that session, check that no case reveals its answer through git history, labels, or wording.
-- [ ] 7.6 Have the blind checker answer all 20 cases.
+- [x] 7.3 Lock the prompts and settings. **You** commit and tag this version.
+- [x] 7.4 Have a fresh session prepare the 20 held-out cases, as described in DESIGN section 9 (Q-3).
+- [x] 7.5 In that session, check that no case reveals its answer through git history, labels, or wording.
+- [x] 7.6 Have the blind checker answer all 20 cases.
 - [ ] 7.7 **You:** Review each disagreement, plus three random cases.
 - [ ] 7.8 Run A and B on the held-out set.
 - [ ] 7.9 Read the log for every false alarm and missed bug.

@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "held-out",
+  "source": "python-semver, https://github.com/python-semver/python-semver, commit ea2524a51767cefab58a9b3bb6bcf38e5cdc7d54 (2026-09-12), BSD-3-Clause. Shortened to the parts the case needs.",
+  "has_written_evidence": true,
+  "reason": "The docs say that the argument is not taken into account if the version already has a prerelease. The token only names a new prerelease part.",
+  "evidence": {
+    "file": "docs/raise-parts-of-a-version.rst",
+    "start_line": 53,
+    "end_line": 54,
+    "quote": "If you already have a prerelease, the argument for the method\nis not taken into account:"
+  }
+}

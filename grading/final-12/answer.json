@@ -1,0 +1,13 @@
+{
+  "expected_verdict": "NOT_A_BUG",
+  "set": "held-out",
+  "source": "deepmerge, https://github.com/toumorokoshi/deepmerge, commit f4822dec8ce4aec26fa142777ae949f543e341ad (2026-06-22), MIT License. Shortened to the parts the case needs.",
+  "has_written_evidence": true,
+  "reason": "The guide says merging modifies the first argument, that this is intentional, and that deepcopy can be used to keep the original.",
+  "evidence": {
+    "file": "docs/guide.rst",
+    "start_line": 38,
+    "end_line": 38,
+    "quote": "it will modify the first argument passed in (the base) as part of the merge."
+  }
+}
